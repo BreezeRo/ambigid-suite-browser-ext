@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ambigid Suite Settings</title>
+  <link rel="stylesheet" href="vendor/jsvectormap/jsvectormap.min.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="container">
+    <div class="app-brand">
+      <img src="icons/icon-32.png" alt="Ambigid Suite" class="app-brand-icon">
+      <div>
+        <p class="brand-kicker">Privacy control center</p>
+        <h1>Ambigid Suite Settings</h1>
+      </div>
+    </div>
+    <p id="unsavedChangesNotice" class="unsaved-notice hidden" aria-live="polite">Unsaved changes.</p>
+
+    <div class="settings-layout">
+      <aside class="settings-menu" aria-label="Settings sections">
+        <button type="button" class="settings-nav-btn active" data-settings-tab="dashboard" aria-pressed="true" aria-label="Dashboard">
+          <span class="settings-nav-icon">DB</span>
+          <span class="settings-nav-label">Dashboard</span>
+        </button>
+        <button type="button" class="settings-nav-btn" data-settings-tab="credentials" aria-pressed="false" aria-label="Credentials">
+          <span class="settings-nav-icon">#</span>
+          <span class="settings-nav-label">Credentials</span>
+        </button>
+        <button type="button" class="settings-nav-btn" data-settings-tab="user-agent" aria-pressed="false" aria-label="User Agent">
+          <span class="settings-nav-icon">UA</span>
+          <span class="settings-nav-label">User Agent</span>
+        </button>
+        <button type="button" class="settings-nav-btn" data-settings-tab="fingerprint" aria-pressed="false" aria-label="Fingerprint">
+          <span class="settings-nav-icon">FP</span>
+          <span class="settings-nav-label">Fingerprint</span>
+        </button>
+        <button type="button" class="settings-nav-btn" data-settings-tab="firewall" aria-pressed="false" aria-label="Firewall">
+          <span class="settings-nav-icon">FW</span>
+          <span class="settings-nav-label">Firewall</span>
+        </button>
+        <button type="button" class="settings-nav-btn" data-settings-tab="contentwall" aria-pressed="false" aria-label="Contentwall">
+          <span class="settings-nav-icon">CW</span>
+          <span class="settings-nav-label">Contentwall</span>
+        </button>
+        <button type="button" class="settings-nav-btn" data-settings-tab="misc" aria-pressed="false" aria-label="Misc">
+          <span class="settings-nav-icon">MS</span>
+          <span class="settings-nav-label">Misc</span>
+        </button>
+      </aside>
+
+      <section class="settings-content">
+    <section class="panel settings-panel" data-settings-tab="dashboard">
+      <div class="dashboard-heading">
+        <div>
+          <h2>Activity Dashboard</h2>
+          <p class="section-note">A live overview of protection status, recent activity, and the encrypted credential vault.</p>
+        </div>
+        <button id="refreshDashboardBtn" type="button" class="secondary-btn">Refresh</button>
+      </div>
+
+      <div class="dashboard-status-grid" aria-live="polite">
+        <article class="dashboard-card" data-dashboard-card="firewall">
+          <div class="dashboard-card-title">Firewall</div>
+          <strong id="dashboardFirewallStatus">Checking</strong>
+          <span id="dashboardFirewallDetail">-</span>
+        </article>
+        <article class="dashboard-card" data-dashboard-card="contentwall">
+          <div class="dashboard-card-title">Contentwall</div>
+          <strong id="dashboardContentwallStatus">Checking</strong>
+          <span id="dashboardContentwallDetail">-</span>
+        </article>
+        <article class="dashboard-card" data-dashboard-card="fingerprint">
+          <div class="dashboard-card-title">Fingerprint</div>
+          <strong id="dashboardFingerprintStatus">Checking</strong>
+          <span id="dashboardFingerprintDetail">-</span>
+        </article>
+        <article class="dashboard-card" data-dashboard-card="vault">
+          <div class="dashboard-card-title">Encrypted Vault</div>
+          <strong id="dashboardVaultStatus">Checking</strong>
+          <span id="dashboardVaultDetail">-</span>
+        </article>
+      </div>
+
+      <div class="settings-group dashboard-recent">
+        <div class="dashboard-subheading">
+          <h3>Recent Activity</h3>
+          <span id="dashboardUpdatedAt">Updated: pending</span>
+        </div>
+        <div id="dashboardActivityList" class="dashboard-activity-list" aria-live="polite">
+          <div class="dashboard-empty">Loading activity.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel settings-panel" data-settings-tab="credentials">
+      <h2>Generator Defaults</h2>
+      <p class="section-note">Set your default credential lengths and choose how Ambigid behaves on new sites.</p>
+      <div class="settings-group">
+      <h3>Default lengths</h3>
+      <div class="field-grid">
+      <div>
+      <label for="usernameLength">Username hex length</label>
+      <input id="usernameLength" type="number" min="4" max="1024" step="1">
+      </div>
+      <div>
+      <label for="passwordLength">Password hex length</label>
+      <input id="passwordLength" type="number" min="4" max="1024" step="1">
+      </div>
+      <div class="field-grid-wide">
+      <label for="profileName">Profile name (optional)</label>
+      <input id="profileName" type="text" maxlength="64" spellcheck="false" placeholder="Display name for this vault profile">
+      </div>
+      </div>
+      </div>
+
+      <div class="settings-group">
+      <h3>Quick presets</h3>
+      <p class="section-note">Choose a preset or enter a custom length.</p>
+      <div class="preset-groups">
+      <div class="preset-group">
+      <label>Username quick presets</label>
+      <div class="preset-row" role="group" aria-label="Username length presets">
+        <button type="button" class="preset-btn" data-target="username" data-length="8">8</button>
+        <button type="button" class="preset-btn" data-target="username" data-length="16">16</button>
+        <button type="button" class="preset-btn" data-target="username" data-length="18">18</button>
+        <button type="button" class="preset-btn" data-target="username" data-length="20">20</button>
+        <button type="button" class="preset-btn" data-target="username" data-length="24">24</button>
+        <button type="button" class="preset-btn" data-target="username" data-length="32">32</button>
+        <button type="button" class="preset-btn" data-target="username" data-length="64">64</button>
+      </div>
+
+      <div class="preset-manual-row" role="group" aria-label="Manual username length preset">
+        <input id="manualUsernamePresetLength" type="number" min="4" max="1024" step="1" placeholder="Manual username length (4-1024)">
+        <button id="applyManualUsernamePresetBtn" type="button" class="secondary-btn">Apply Username</button>
+      </div>
+      </div>
+      <div class="preset-group">
+      <label>Password quick presets</label>
+      <div class="preset-row" role="group" aria-label="Password length presets">
+        <button type="button" class="preset-btn" data-target="password" data-length="8">8</button>
+        <button type="button" class="preset-btn" data-target="password" data-length="16">16</button>
+        <button type="button" class="preset-btn" data-target="password" data-length="18">18</button>
+        <button type="button" class="preset-btn" data-target="password" data-length="20">20</button>
+        <button type="button" class="preset-btn" data-target="password" data-length="24">24</button>
+        <button type="button" class="preset-btn" data-target="password" data-length="32">32</button>
+        <button type="button" class="preset-btn" data-target="password" data-length="64">64</button>
+      </div>
+
+      <div class="preset-manual-row" role="group" aria-label="Manual password length preset">
+        <input id="manualPasswordPresetLength" type="number" min="4" max="1024" step="1" placeholder="Manual password length (4-1024)">
+        <button id="applyManualPasswordPresetBtn" type="button" class="secondary-btn">Apply Password</button>
+      </div>
+      </div>
+      </div>
+      </div>
+
+      <div class="settings-group">
+      <h3>Site behavior</h3>
+      <div class="checkbox-list">
+      <label class="checkbox-row" for="autoFillOnGenerate">
+        <input id="autoFillOnGenerate" type="checkbox">
+        Autofill automatically after generation
+      </label>
+
+      <label class="checkbox-row" for="promptOnRegistration">
+        <input id="promptOnRegistration" type="checkbox">
+        Prompt when a new site registration form is detected
+      </label>
+
+      <label class="checkbox-row" for="alwaysPromptOnRegistration">
+        <input id="alwaysPromptOnRegistration" type="checkbox" checked>
+        Always prompt on registration forms (ignore prompt memory)
+      </label>
+
+      <label class="checkbox-row" for="autoDetectFieldLengths">
+        <input id="autoDetectFieldLengths" type="checkbox" checked>
+        Auto-detect page input lengths for generated username/password  (Safer)
+      </label>
+
+      <label class="checkbox-row" for="enableCredentialStorage">
+        <input id="enableCredentialStorage" type="checkbox">
+        Enable per-site credential storage
+      </label>
+      </div>
+
+      <div class="row-two">
+        <button id="saveBtn">Save Settings</button>
+        <button id="resetPromptMemoryBtn" type="button" class="secondary-btn">Reset Prompt Memory</button>
+      </div>
+      <p id="settingsActionNotice" class="auth-notice">Awaiting action.</p>
+      </div>
+    </section>
+
+    <section class="panel settings-panel hidden" data-settings-tab="user-agent">
+      <h2>User-Agent Utility</h2>
+      <p class="section-note">Randomize or pin the outgoing browser User-Agent header. Standard randomization rotates profile-based UA strings, while cryptographic randomization generates a fresh 256-character Ethereum-style hex UA.</p>
+      <p class="section-note">Profiles are examples, not verified most-common values. They do not change the JavaScript-visible user agent or client hints.</p>
+
+      <div class="settings-group">
+      <h3>Browser identity</h3>
+      <label for="userAgentMode">Mode</label>
+      <select id="userAgentMode">
+        <option value="off">Off</option>
+        <option value="random">Randomize Standard (per request)</option>
+        <option value="random-cryptographic">Randomize Cryptographic (256-char)</option>
+        <option value="custom">Use custom User-Agent string</option>
+        <option value="fixed">Use fixed profile</option>
+      </select>
+
+      <div id="customUserAgentRow" class="hidden">
+        <label for="customUserAgent">Custom User-Agent value</label>
+        <textarea id="customUserAgent" rows="3" maxlength="1024" placeholder="Mozilla/5.0 ..."></textarea>
+      </div>
+
+      <div id="fixedUserAgentRow">
+        <label for="fixedUserAgentId">Fixed profile</label>
+        <select id="fixedUserAgentId"></select>
+        <label for="userAgentCustomProfiles">Custom fixed agents (one per line)</label>
+        <textarea id="userAgentCustomProfiles" rows="4" placeholder="Mozilla/5.0 ..."></textarea>
+        <button id="saveUserAgentCustomProfilesBtn" type="button" class="secondary-btn">Update custom agents</button>
+        <p id="userAgentCustomProfilesStatus" class="auth-notice" aria-live="polite">Custom agents are available in the fixed-profile menu.</p>
+      </div>
+
+      <label id="userAgentPoolLabel">Profiles used for randomization</label>
+      <div id="userAgentPoolList" class="ua-pool-list"></div>
+
+      <div id="userAgentStickyRow">
+        <label for="userAgentStickMode">Random stickiness</label>
+        <select id="userAgentStickMode">
+          <option value="none">None (new pick every request)</option>
+          <option value="tab">Per tab for N requests</option>
+          <option value="domain">Per domain for N requests</option>
+        </select>
+
+        <label for="userAgentStickRequests">Stick for requests (N)</label>
+        <input id="userAgentStickRequests" type="number" min="1" max="100" step="1" value="1">
+      </div>
+      </div>
+
+      <div class="settings-group">
+      <h3>Site rules</h3>
+      <p class="section-note">Choose where these settings should apply.</p>
+      <label for="userAgentIncludePatterns">Include rules (one per line, optional)</label>
+      <textarea id="userAgentIncludePatterns" rows="4" placeholder="example.com&#10;*.example.org&#10;https://api.example.net/*"></textarea>
+
+      <label for="userAgentExcludePatterns">Exclude rules (one per line, optional)</label>
+      <textarea id="userAgentExcludePatterns" rows="4" placeholder="localhost&#10;127.0.0.1&#10;*.internal"></textarea>
+      </div>
+      <button id="saveUserAgentRulesBtn" type="button" class="secondary-btn">Save User-Agent Rules</button>
+      <p id="userAgentRuntimeNotice" class="auth-notice">User-Agent module status: pending.</p>
+    </section>
+
+    <section class="panel settings-panel hidden" data-settings-tab="firewall">
+      <h2>Firewall</h2>
+      <p class="section-note">Network blocking based on sanctions-focused country/domain/IP feeds. Multiple rule lists can be enabled together.</p>
+
+      <div class="settings-group">
+      <h3>Blocking and feeds</h3>
+      <label class="checkbox-row" for="firewallEnabled">
+        <input id="firewallEnabled" type="checkbox" checked>
+        Enable firewall blocking
+      </label>
+
+      <label for="firewallBlockingMode">Blocking mode</label>
+      <select id="firewallBlockingMode">
+        <option value="soft" disabled>Soft (coming soon)</option>
+        <option value="hard" selected>Hard</option>
+        <option value="informative">Informative (hard + custom warning page)</option>
+      </select>
+      <p class="section-note">Informative mode blocks requests and replaces the default browser error page with an Ambigid warning page for blocked top-level navigations.</p>
+
+      <div class="firewall-list-box">
+        <label class="checkbox-row" for="firewallListSst">
+          <input id="firewallListSst" type="checkbox" checked>
+          State Sponsors of Terrorism
+        </label>
+        <p class="auth-notice">Policy source: state.gov/state-sponsors-of-terrorism</p>
+        <p id="firewallSstStats" class="auth-notice">List stats: pending.</p>
+
+        <label class="checkbox-row" for="firewallListOfac">
+          <input id="firewallListOfac" type="checkbox" checked>
+          OFAC (Office of Foreign Assets Control)
+        </label>
+        <p class="auth-notice">Policy source: treasury.gov/ofac sanctions programs</p>
+        <p id="firewallOfacStats" class="auth-notice">List stats: pending.</p>
+
+        <p class="auth-notice">IP source feed: ipdeny country zone blocks.</p>
+      </div>
+      </div>
+
+      <div class="settings-group">
+      <h3>Geographic rules</h3>
+      <p class="section-note">Select regions or countries, or enter country codes directly.</p>
+      <label for="firewallCountryCodes">Additional blocked countries (ISO-2 codes, comma/newline separated)</label>
+      <textarea id="firewallCountryCodes" rows="3" placeholder="ru, ir, kp"></textarea>
+
+      <label>Interactive region map</label>
+      <div id="firewallRegionMap" class="firewall-region-map" role="group" aria-label="Firewall region map">
+        <button type="button" class="region-tile" data-region="north-america">North America</button>
+        <button type="button" class="region-tile" data-region="south-america">South America</button>
+        <button type="button" class="region-tile" data-region="europe">Europe</button>
+        <button type="button" class="region-tile" data-region="northern-eurasia">Northern Eurasia</button>
+        <button type="button" class="region-tile" data-region="africa">Africa</button>
+        <button type="button" class="region-tile" data-region="middle-east">Middle East</button>
+        <button type="button" class="region-tile" data-region="central-asia">Central Asia</button>
+        <button type="button" class="region-tile" data-region="south-asia">South Asia</button>
+        <button type="button" class="region-tile" data-region="east-asia">East Asia</button>
+        <button type="button" class="region-tile" data-region="oceania">Oceania</button>
+      </div>
+      <p id="firewallRegionSummary" class="auth-notice">Regions selected: none.</p>
+
+      <label for="firewallCountryMap">Physical country map (click countries to toggle)</label>
+      <div id="firewallCountryMap" class="firewall-country-map" role="img" aria-label="Interactive world map with country borders"></div>
+      <p class="auth-notice">Tip: zoom and pan are enabled. Selected countries sync to the country code field above.</p>
+      <p id="firewallBlockedCountriesSummary" class="auth-notice">Blocked countries: pending.</p>
+      </div>
+
+      <div class="settings-group">
+      <h3>Firewall activity</h3>
+      <label class="checkbox-row" for="firewallLogEnabled">
+        <input id="firewallLogEnabled" type="checkbox">
+        Enable firewall event log
+      </label>
+      <label for="firewallLogMaxLines">Firewall log max lines</label>
+      <input id="firewallLogMaxLines" type="number" min="25" max="2000" step="1" value="250">
+      <label>Firewall log</label>
+      <div class="log-view-toolbar">
+        <button id="toggleFirewallLogViewBtn" type="button" class="secondary-btn log-view-toggle-btn" aria-pressed="false">View Raw</button>
+        <button id="clearFirewallLogBtn" type="button" class="secondary-btn log-view-toggle-btn">Clear Firewall Log</button>
+        <button id="refreshFirewallBtn" type="button" class="secondary-btn log-view-toggle-btn">Refresh Firewall Lists</button>
+      </div>
+      <div id="firewallLogParsedWrap" class="log-view-block">
+        <div class="log-table-header" aria-hidden="true">
+          <span>Event</span>
+          <span>Target and Note</span>
+          <span>Page and Request URL</span>
+        </div>
+        <div id="firewallLogList" class="log-list" aria-live="polite"></div>
+      </div>
+      <div id="firewallLogRawWrap" class="log-view-block hidden">
+        <textarea id="firewallLogOutput" rows="8" readonly placeholder="Firewall log entries will appear here."></textarea>
+      </div>
+
+      <p id="firewallRuntimeNotice" class="auth-notice">Firewall status: pending.</p>
+      </div>
+    </section>
+
+    <section class="panel settings-panel hidden" data-settings-tab="contentwall">
+      <h2>Contentwall</h2>
+      <p class="section-note">Content-driven URL/page-text policy controls. Blocking and alert rules are configured here, independent from firewall network lists.</p>
+
+      <div class="settings-group">
+      <h3>Protection</h3>
+      <div class="checkbox-list">
+      <label class="checkbox-row" for="contentwallEnabled">
+        <input id="contentwallEnabled" type="checkbox">
+        Enable Contentwall string blocking
+      </label>
+      <label class="checkbox-row" for="contentwallScanPageText">
+        <input id="contentwallScanPageText" type="checkbox" checked>
+        Scan visible page text in addition to URLs
+      </label>
+      </div>
+      </div>
+
+      <div class="settings-group">
+      <h3>Content rules</h3>
+      <label for="contentwallBlockStrings">Blocked strings (use one per line; optional note: value | note)</label>
+      <div class="log-view-toolbar">
+        <button id="toggleContentwallBlockStringsViewBtn" type="button" class="secondary-btn log-view-toggle-btn" aria-pressed="false">View Raw</button>
+      </div>
+      <div id="contentwallBlockStringsParsedWrap" class="log-view-block">
+        <div class="log-table-header two-col" aria-hidden="true">
+          <span>Blocked String</span>
+          <span>Note</span>
+        </div>
+        <div id="contentwallBlockStringsList" class="log-list" aria-live="polite"></div>
+      </div>
+      <div id="contentwallBlockStringsRawWrap" class="log-view-block hidden">
+        <textarea id="contentwallBlockStrings" rows="6" placeholder="trackingpixel | ad beacon&#10;forbidden-keyword | legal hold&#10;example-bad-domain"></textarea>
+      </div>
+
+      <label for="contentwallAlertStrings">Alert strings (optional note format: value | note)</label>
+      <div class="log-view-toolbar">
+        <button id="toggleContentwallAlertStringsViewBtn" type="button" class="secondary-btn log-view-toggle-btn" aria-pressed="false">View Raw</button>
+      </div>
+      <div id="contentwallAlertStringsParsedWrap" class="log-view-block">
+        <div class="log-table-header two-col" aria-hidden="true">
+          <span>Alert String</span>
+          <span>Note</span>
+        </div>
+        <div id="contentwallAlertStringsList" class="log-list" aria-live="polite"></div>
+      </div>
+      <div id="contentwallAlertStringsRawWrap" class="log-view-block hidden">
+        <textarea id="contentwallAlertStrings" rows="5" placeholder="watchword-one | monitor only&#10;watchword-two"></textarea>
+      </div>
+
+      <label class="checkbox-row" for="contentwallAutoInjectFirewallAlerts">
+        <input id="contentwallAutoInjectFirewallAlerts" type="checkbox">
+        Auto-inject firewall blocks into alert strings
+      </label>
+      <p class="auth-notice">When enabled, firewall block sources/lists/countries are mirrored into alert strings with generated notes and removed automatically when firewall entries are removed.</p>
+      </div>
+
+      <div class="settings-group">
+      <h3>Alert activity</h3>
+      <label class="checkbox-row" for="contentwallAlertLogEnabled">
+        <input id="contentwallAlertLogEnabled" type="checkbox">
+        Enable Contentwall alert log
+      </label>
+      <label for="contentwallAlertLogMaxLines">Contentwall alert log max lines</label>
+      <input id="contentwallAlertLogMaxLines" type="number" min="25" max="2000" step="1" value="250">
+      <label>Contentwall alert log</label>
+      <div class="log-view-toolbar">
+        <button id="toggleContentwallAlertLogViewBtn" type="button" class="secondary-btn log-view-toggle-btn" aria-pressed="false">View Raw</button>
+        <button id="clearContentwallAlertLogBtn" type="button" class="secondary-btn log-view-toggle-btn">Clear Contentwall Alert Log</button>
+        <button id="refreshContentwallBtn" type="button" class="secondary-btn log-view-toggle-btn">Refresh Contentwall Status</button>
+      </div>
+      <div id="contentwallAlertLogParsedWrap" class="log-view-block">
+        <div class="log-table-header" aria-hidden="true">
+          <span>Alert</span>
+          <span>Match and Note</span>
+          <span>Page and Matched URL</span>
+        </div>
+        <div id="contentwallAlertLogList" class="log-list" aria-live="polite"></div>
+      </div>
+      <div id="contentwallAlertLogRawWrap" class="log-view-block hidden">
+        <textarea id="contentwallAlertLogOutput" rows="8" readonly placeholder="Contentwall alert entries will appear here."></textarea>
+      </div>
+
+      <p id="contentwallRuntimeNotice" class="auth-notice">Contentwall status: pending.</p>
+      </div>
+    </section>
+
+    <section class="panel settings-panel hidden" data-settings-tab="fingerprint">
+      <h2>Fingerprint</h2>
+      <p class="section-note">Choose which browser fingerprinting signals to limit. These protections are available in Chromium-based browsers.</p>
+      <div class="settings-group">
+        <h3>Hardware concurrency</h3>
+        <label class="checkbox-row" for="hardwareConcurrencyProtection">
+          <input id="hardwareConcurrencyProtection" type="checkbox" disabled>
+          Report 8 logical processors to websites
+        </label>
+        <p class="section-note">Applies to newly loaded pages and frames. Workers and other fingerprinting signals are not covered. Changing this value may affect website performance or compatibility.</p>
+        <p id="hardwareProtectionStatus" class="auth-notice" aria-live="polite">Protection status: checking.</p>
+      </div>
+      <div class="settings-group">
+        <h3>Device memory</h3>
+        <label class="checkbox-row" for="deviceMemoryProtection">
+          <input id="deviceMemoryProtection" type="checkbox" disabled>
+          Report 8 GB of device memory to websites
+        </label>
+        <p class="section-note">Changes the JavaScript value on newly loaded eligible pages where the browser exposes it. Workers and Device-Memory request headers are not covered.</p>
+        <p id="deviceMemoryProtectionStatus" class="auth-notice" aria-live="polite">Protection status: checking.</p>
+      </div>
+      <div class="settings-group">
+        <h3>WebGL vendor and renderer</h3>
+        <label class="checkbox-row" for="webglRendererProtection">
+          <input id="webglRendererProtection" type="checkbox" disabled>
+          Protect WebGL vendor and renderer
+        </label>
+        <label for="webglRendererProtectionMode">Protection mode</label>
+        <select id="webglRendererProtectionMode" disabled>
+          <option value="conceal">Conceal debug renderer information</option>
+          <option value="fixed">Report a fixed Intel ANGLE profile</option>
+        </select>
+        <p class="section-note">The fixed profile is an approximation, not a verified most-common value, and only applies where the debug extension is available. Changes affect newly loaded eligible pages. Workers, WebGPU, WebGL rendering output, and other fingerprinting methods are not covered. Some sites may be affected.</p>
+        <p id="webglRendererProtectionStatus" class="auth-notice" aria-live="polite">Protection status: checking.</p>
+      </div>
+      <div class="settings-group">
+        <h3>WebGL rendering fingerprint</h3>
+        <label class="checkbox-row" for="webglPixelProtection">
+          <input id="webglPixelProtection" type="checkbox" disabled>
+          Randomize WebGL canvas exports and supported pixel reads
+        </label>
+        <p class="section-note">Uses new pixel noise on each page load. Some pixel-read formats, copied canvases, workers and WebGPU are not covered. Image exports and graphics processing may be affected.</p>
+        <p id="webglPixelProtectionStatus" class="auth-notice" aria-live="polite">Protection status: checking.</p>
+      </div>
+      <div class="settings-group">
+        <h3>System fonts</h3>
+        <label class="checkbox-row" for="fontProtection">
+          <input id="fontProtection" type="checkbox" disabled>
+          Normalize page and canvas text to Arial
+        </label>
+        <p class="section-note">Overrides page fonts, including downloaded fonts, and can break icons or layouts. Some styles, shadow roots, local-font APIs and workers are not covered. Applies to newly loaded eligible pages.</p>
+        <p id="fontProtectionStatus" class="auth-notice" aria-live="polite">Protection status: checking.</p>
+      </div>
+    </section>
+
+    <section class="panel settings-panel" data-settings-tab="credentials">
+      <h2>Vault Transfer</h2>
+      <p class="section-note">Export an encrypted backup or import an existing vault.</p>
+      <div class="settings-group">
+      <label for="vaultPassphrase">Vault passphrase</label>
+      <input id="vaultPassphrase" type="password" minlength="14" autocomplete="new-password" spellcheck="false" placeholder="Strong passphrase required">
+      <p id="transferAuthNotice" class="auth-notice">Vault transfer status: locked</p>
+
+      <div class="row-two">
+        <button id="exportVaultBtn" type="button" class="secondary-btn">Export Encrypted Vault</button>
+        <button id="importVaultBtn" type="button" class="secondary-btn">Import Encrypted Vault</button>
+      </div>
+      <input id="importVaultFile" type="file" accept="application/json" />
+
+      <label class="checkbox-row" for="importReplaceMode">
+        <input id="importReplaceMode" type="checkbox">
+        Replace existing vault on import (otherwise merge)
+      </label>
+      </div>
+    </section>
+
+    <section id="website-manager-section" class="panel settings-panel" data-settings-tab="credentials">
+      <h2>Website Manager</h2>
+      <p class="section-note">Manage encrypted site entries and prompt decisions with a Chrome/Edge-style list. The same vault passphrase is used across this settings session.</p>
+      <div class="settings-group">
+      <label for="managerPassphrase">Vault passphrase</label>
+      <div class="manager-passphrase-row">
+        <input id="managerPassphrase" type="password" minlength="14" autocomplete="new-password" spellcheck="false" placeholder="Enter vault passphrase to unlock entries">
+        <button id="authenticateManagerBtn" type="button" class="secondary-btn">Authenticate</button>
+      </div>
+      <p id="managerAuthNotice" class="auth-notice">Website Manager status: locked</p>
+      <p id="managerDebugNotice" class="auth-notice auth-warn">Debug: awaiting generation telemetry.</p>
+      </div>
+
+      <div class="settings-group">
+      <h3>Saved websites</h3>
+      <div class="manager-toolbar">
+        <input id="websiteSearchInput" type="text" placeholder="Search websites">
+        <button id="refreshSiteManagerBtn" type="button" class="secondary-btn">Refresh</button>
+        <button id="clearAllSitesBtn" type="button" class="danger-btn">Clear All</button>
+      </div>
+
+      <div class="manager-header" aria-hidden="true">
+        <span>Website</span>
+        <span>Username</span>
+        <span>Password</span>
+        <span>Actions</span>
+      </div>
+      <div id="siteManagerList" class="site-list" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="panel settings-panel hidden" data-settings-tab="misc">
+      <h2>Cryptocurrency</h2>
+      <p class="section-note">Track risky Ethereum wallet pages on Etherscan and optionally mirror detected addresses into Contentwall policy rules.</p>
+
+      <div class="settings-group">
+      <h3>Tracking and rules</h3>
+      <div class="checkbox-list">
+      <label class="checkbox-row" for="cryptoTrackMaliciousEthereumAddresses">
+        <input id="cryptoTrackMaliciousEthereumAddresses" type="checkbox">
+        Spot and track malicious ethereum addresses?
+      </label>
+
+      <label class="checkbox-row" for="cryptoLogMaliciousEthereumEncounters">
+        <input id="cryptoLogMaliciousEthereumEncounters" type="checkbox" checked>
+        Log encounters for tracked malicious addresses?
+      </label>
+
+      <label class="checkbox-row" for="cryptoAutoCreateContentwallAlertForMaliciousEthereumAddresses">
+        <input id="cryptoAutoCreateContentwallAlertForMaliciousEthereumAddresses" type="checkbox">
+        Auto create contentwall alert for malicious ethereum addresses?
+      </label>
+
+      <label class="checkbox-row" for="cryptoAutoCreateContentwallBlockForMaliciousEthereumAddresses">
+        <input id="cryptoAutoCreateContentwallBlockForMaliciousEthereumAddresses" type="checkbox">
+        Auto create contentwall block for malicious ethereum addresses
+      </label>
+      </div>
+
+      <p class="auth-notice">Detection source: Etherscan address pages containing the warning phrase "<span id="etherscanMaliciousPrefix"></span>".</p>
+      </div>
+
+      <div class="settings-group">
+      <h3>Tracked malicious Ethereum addresses</h3>
+      <p class="section-note">Addresses captured from Etherscan warning pages, including the matched warning note.</p>
+      <div id="cryptoMaliciousAddressList" class="crypto-address-list" aria-live="polite"></div>
+      </div>
+
+    </section>
+
+    <p id="status"></p>
+      </section>
+    </div>
+
+  </main>
+
+  <footer class="settings-footer" aria-label="Settings footer">
+    <p>Developed by Breeze | <a href="https://github.com" target="_blank" rel="noopener noreferrer">download on github</a></p>
+    <p>Last updated: 2026-08-11</p>
+  </footer>
+
+  <script src="constants.js"></script>
+  <script src="shared.js"></script>
+  <script src="vendor/jsvectormap/jsvectormap.min.js"></script>
+  <script src="vendor/jsvectormap/maps/world-merc.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

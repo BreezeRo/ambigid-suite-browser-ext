@@ -1,0 +1,16 @@
+{
+  "name": "ambigid-browser-ext",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cross-browser extension to generate and autofill Ethereum-style credentials with 0x prefix.",
+  "type": "module",
+  "scripts": {
+    "clean": "node scripts/build.mjs clean",
+    "build:chrome": "node scripts/build.mjs chrome",
+    "build:firefox": "node scripts/build.mjs firefox",
+    "build": "node scripts/build.mjs all"
+  },
+  "dependencies": {
+    "jsvectormap": "^1.7.0"
+  }
+}

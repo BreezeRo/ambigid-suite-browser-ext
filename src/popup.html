@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ambigid Suite</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="card">
+    <div class="app-brand">
+      <img src="icons/icon-32.png" alt="Ambigid Suite" class="app-brand-icon">
+      <div>
+        <h1>Ambigid Suite</h1>
+        <p class="subtitle">Identity security suite</p>
+      </div>
+    </div>
+
+    <section id="setupPanel" class="setup-panel hidden" aria-live="polite">
+      <h2>First-Time Setup</h2>
+      <p class="setup-note">Choose a secure vault passphrase or import an existing encrypted vault.</p>
+
+      <label class="field-label" for="setupPassphrase">New vault passphrase</label>
+      <input id="setupPassphrase" type="password" minlength="14" autocomplete="new-password" spellcheck="false" placeholder="Use a strong passphrase">
+
+      <label class="field-label" for="setupPassphraseConfirm">Confirm passphrase</label>
+      <input id="setupPassphraseConfirm" type="password" minlength="14" autocomplete="new-password" spellcheck="false" placeholder="Repeat passphrase">
+
+      <label class="field-label" for="setupProfileName">Name (optional)</label>
+      <input id="setupProfileName" type="text" maxlength="64" autocomplete="name" spellcheck="false" placeholder="How should Ambigid address you?">
+
+      <div class="row">
+        <button id="setupCreateBtn" class="primary" type="button">Create Vault</button>
+        <button id="setupSkipToImportBtn" type="button">Import Instead</button>
+      </div>
+
+      <div id="setupImportArea" class="hidden">
+        <label class="field-label" for="setupImportPassphrase">Import passphrase</label>
+        <input id="setupImportPassphrase" type="password" minlength="14" autocomplete="new-password" spellcheck="false" placeholder="Passphrase for existing vault">
+
+        <label class="field-label" for="setupImportFile">Encrypted vault file</label>
+        <input id="setupImportFile" type="file" accept="application/json">
+        <button id="setupImportBtn" type="button">Import Vault</button>
+      </div>
+
+      <p id="setupStatus" class="status"></p>
+    </section>
+
+    <section id="appPanel" class="hidden">
+      <nav class="popup-tabs" aria-label="Popup Sections">
+        <button type="button" class="tab-icon-btn active" data-tab="credentials" aria-label="Credentials">
+          <span class="tab-icon">#</span>
+          <span class="tab-label">Credentials</span>
+        </button>
+        <button type="button" class="tab-icon-btn" data-tab="user-agent" aria-label="User Agent">
+          <span class="tab-icon">UA</span>
+          <span class="tab-label">User Agent</span>
+        </button>
+        <button type="button" class="tab-icon-btn" data-tab="website-manager" aria-label="Website Manager">
+          <span class="tab-icon">WM</span>
+          <span class="tab-label">Manager</span>
+        </button>
+        <button type="button" class="tab-icon-btn" data-tab="firewall" aria-label="Firewall">
+          <span class="tab-icon">FW</span>
+          <span class="tab-label">Firewall</span>
+        </button>
+        <button type="button" class="tab-icon-btn" data-tab="misc" aria-label="Misc">
+          <span class="tab-icon">MS</span>
+          <span class="tab-label">Misc</span>
+        </button>
+      </nav>
+
+      <section id="tab-credentials" class="tab-panel" aria-live="polite">
+        <div class="single-row">
+          <button id="generateBtn" class="primary">Generate</button>
+        </div>
+
+        <button id="forceFillBtn">Force Fill Current Page</button>
+
+        <div id="siteAccessNotice" class="notice hidden" role="status" aria-live="polite">
+          <div class="notice-text">Site access is limited in Edge. Enable access for this site to allow automatic prompting.</div>
+          <button id="grantAccessBtn" type="button">Enable For This Site</button>
+        </div>
+
+        <label class="field-label" for="usernameLengthPreset">Quick username length preset</label>
+        <div class="row preset-row-split">
+          <select id="usernameLengthPreset">
+            <option value="8">8</option>
+            <option value="16">16</option>
+            <option value="18">18</option>
+            <option value="20">20</option>
+            <option value="24">24</option>
+            <option value="32">32</option>
+            <option value="64">64</option>
+          </select>
+          <button id="applyUsernamePresetBtn">Apply User</button>
+        </div>
+
+        <label class="field-label" for="passwordLengthPreset">Quick password length preset</label>
+        <div class="row preset-row-split">
+          <select id="passwordLengthPreset">
+            <option value="8">8</option>
+            <option value="16">16</option>
+            <option value="18">18</option>
+            <option value="20">20</option>
+            <option value="24">24</option>
+            <option value="32">32</option>
+            <option value="64">64</option>
+          </select>
+          <button id="applyPasswordPresetBtn">Apply Pass</button>
+        </div>
+
+        <p id="lengthDetectStatus" class="status">Length detection: using saved defaults.</p>
+
+        <div id="credentialOutputSection" class="hidden">
+          <label class="field-label" for="usernameOut">Username</label>
+          <input id="usernameOut" type="text" readonly>
+
+          <label class="field-label" for="passwordOut">Password</label>
+          <input id="passwordOut" type="text" readonly>
+
+          <p id="generatedBrowserAgent" class="status">Browser agent: -</p>
+
+          <div class="row">
+            <button id="copyUserBtn">Copy Username</button>
+            <button id="copyPassBtn">Copy Password</button>
+          </div>
+        </div>
+
+        <label class="field-label" for="vaultPassphrase">Vault passphrase</label>
+        <input id="vaultPassphrase" type="password" minlength="14" autocomplete="new-password" spellcheck="false" placeholder="Required for save/load">
+
+        <div class="row">
+          <button id="saveSiteBtn">Save For This Site</button>
+          <button id="loadSiteBtn">Load Stored</button>
+        </div>
+
+        <button id="lockVaultBtn" type="button" class="danger-lite">Lock Vault Now</button>
+      </section>
+
+      <section id="tab-user-agent" class="tab-panel hidden" aria-live="polite">
+        <p class="status">Changes outgoing headers, not the JavaScript-visible user agent or client hints.</p>
+
+        <label class="field-label" for="popupUserAgentMode">Mode</label>
+        <select id="popupUserAgentMode">
+          <option value="off">Off</option>
+          <option value="random">Randomize Standard</option>
+          <option value="random-cryptographic">Randomize Cryptographic (256-char)</option>
+          <option value="custom">Custom</option>
+          <option value="fixed">Fixed</option>
+        </select>
+
+        <div id="popupCustomUserAgentRow" class="hidden">
+          <label class="field-label" for="popupCustomUserAgent">Custom User-Agent</label>
+          <textarea id="popupCustomUserAgent" rows="3" maxlength="1024" placeholder="Mozilla/5.0 ..."></textarea>
+        </div>
+
+        <div id="popupFixedUserAgentRow" class="hidden">
+          <label class="field-label" for="popupFixedUserAgentId">Fixed profile</label>
+          <select id="popupFixedUserAgentId"></select>
+        </div>
+
+        <label id="popupUserAgentPoolLabel" class="field-label">Random pool</label>
+        <div id="popupUserAgentPoolList" class="popup-pool-list"></div>
+
+        <button id="saveUserAgentBtn" type="button" class="primary">Save User-Agent Settings</button>
+        <p id="popupUserAgentRuntimeStatus" class="status">User-Agent module status: pending.</p>
+      </section>
+
+      <section id="tab-website-manager" class="tab-panel hidden" aria-live="polite">
+        <p id="popupManagerSiteSummary" class="status">Site: -</p>
+        <p id="popupManagerVaultSummary" class="status">Vault summary: pending.</p>
+        <div class="row">
+          <button id="popupRefreshManagerBtn" type="button">Refresh Summary</button>
+          <button id="popupOpenManagerBtn" type="button" class="settings-btn">Open Manager</button>
+        </div>
+      </section>
+
+      <section id="tab-firewall" class="tab-panel hidden" aria-live="polite">
+        <p class="status">Block requests using sanction-focused network lists.</p>
+
+        <label class="checkbox-row" for="popupFirewallEnabled">
+          <input id="popupFirewallEnabled" type="checkbox" checked>
+          Enable Firewall Blocking
+        </label>
+
+        <div class="popup-firewall-list-wrap">
+          <label class="checkbox-row" for="popupFirewallListSst">
+            <input id="popupFirewallListSst" type="checkbox" checked>
+            State Sponsors of Terrorism
+          </label>
+          <p class="status popup-firewall-source">Source: state.gov + ipdeny country zone IP blocks (CU, IR, KP, SY)</p>
+
+          <label class="checkbox-row" for="popupFirewallListOfac">
+            <input id="popupFirewallListOfac" type="checkbox" checked>
+            OFAC (Office of Foreign Assets Control)
+          </label>
+          <p class="status popup-firewall-source">Source: treasury.gov sanctions country programs + ipdeny country zone IP blocks (CU, IR, KP, SY, RU, BY)</p>
+        </div>
+
+        <div class="popup-firewall-list-wrap">
+          <label class="checkbox-row" for="popupContentwallEnabled">
+            <input id="popupContentwallEnabled" type="checkbox">
+            Enable Contentwall
+          </label>
+          <label class="checkbox-row" for="popupContentwallScanPageText">
+            <input id="popupContentwallScanPageText" type="checkbox" checked>
+            Scan page text
+          </label>
+          <label class="field-label" for="popupContentwallBlockStrings">Contentwall blocked strings (value | note)</label>
+          <textarea id="popupContentwallBlockStrings" rows="5" placeholder="keyword-one | reason&#10;keyword-two | policy note&#10;trackingpixel"></textarea>
+          <label class="field-label" for="popupContentwallAlertStrings">Contentwall alert strings (value | note, non-blocking)</label>
+          <textarea id="popupContentwallAlertStrings" rows="3" placeholder="watchword-one | monitor only&#10;watchword-two"></textarea>
+          <label class="checkbox-row" for="popupContentwallAutoInjectFirewallAlerts">
+            <input id="popupContentwallAutoInjectFirewallAlerts" type="checkbox">
+            Auto-inject firewall blocks into alerts
+          </label>
+        </div>
+
+        <div class="row">
+          <button id="popupFirewallSaveBtn" type="button" class="primary">Apply Firewall</button>
+          <button id="popupFirewallRefreshBtn" type="button">Refresh Lists</button>
+        </div>
+
+        <p id="popupFirewallRuntimeStatus" class="status">Firewall status: pending.</p>
+      </section>
+
+      <section id="tab-misc" class="tab-panel hidden" aria-live="polite">
+        <p class="status">Quick misc controls for this extension profile.</p>
+
+        <label class="checkbox-row" for="popupForceDoNotTrackRequest">
+          <input id="popupForceDoNotTrackRequest" type="checkbox">
+          Force Do Not Track request
+        </label>
+
+        <button id="saveMiscBtn" type="button" class="primary">Save Misc Settings</button>
+        <p id="popupMiscStatus" class="status">Misc status: pending.</p>
+      </section>
+
+      <button id="openSettingsBtn" type="button" class="settings-btn">Open Settings</button>
+      <p id="status" class="status"></p>
+    </section>
+  </main>
+
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

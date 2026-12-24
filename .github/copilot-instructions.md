@@ -1,0 +1,13 @@
+- [x] Verify that the copilot-instructions.md file in the .github directory is created.
+- [x] Clarify Project Requirements.
+- [x] Scaffold the Project.
+- [x] Customize the Project.
+- [x] Install Required Extensions (none required).
+- [x] Compile the Project.
+- [x] Create and Run Task.
+- [ ] Launch the Project (waiting for user debug-mode confirmation).
+- [x] Ensure Documentation is Complete.
+
+- Project root scaffolded with source, manifests, build script, and README.
+- Build verified for Chromium and Firefox outputs in dist.
+- VS Code build task created and run successfully.

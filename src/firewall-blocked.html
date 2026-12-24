@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ambigid Firewall Warning</title>
+  <link rel="stylesheet" href="firewall-blocked.css">
+</head>
+<body>
+  <main class="warning-shell">
+    <section class="warning-card" role="alert" aria-live="polite">
+      <p class="eyebrow">Ambigid Suite Firewall</p>
+      <h1>Navigation Blocked</h1>
+      <p class="summary">This destination was blocked by your configured firewall policy.</p>
+
+      <dl class="details-grid">
+        <div>
+          <dt>Blocked host</dt>
+          <dd id="blockedHost">-</dd>
+        </div>
+        <div>
+          <dt>Triggered by page</dt>
+          <dd id="triggerPageHost">-</dd>
+        </div>
+        <div>
+          <dt>Rule</dt>
+          <dd id="ruleId">-</dd>
+        </div>
+        <div>
+          <dt>Match type</dt>
+          <dd id="matchType">-</dd>
+        </div>
+        <div>
+          <dt>Request type</dt>
+          <dd id="requestType">-</dd>
+        </div>
+        <div>
+          <dt>Matched string</dt>
+          <dd id="matchedString">-</dd>
+        </div>
+        <div>
+          <dt>Rule note</dt>
+          <dd id="matchedNote">-</dd>
+        </div>
+        <div>
+          <dt>Blocked at</dt>
+          <dd id="blockedAt">-</dd>
+        </div>
+      </dl>
+
+      <label class="blocked-url-label" for="blockedUrl">Blocked URL</label>
+      <textarea id="blockedUrl" rows="3" readonly></textarea>
+
+      <div class="actions-row">
+        <button id="goBackBtn" type="button">Go Back</button>
+        <button id="takeRiskBtn" type="button" class="risk-btn">
+          <span class="risk-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+              <path d="M8 21V8a2 2 0 1 1 4 0v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+              <path d="M12 14V7a2 2 0 1 1 4 0v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+              <path d="M16 14V9a2 2 0 1 1 4 0v8c0 2.2-1.8 4-4 4h-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+              <path d="M5 10l3.2 3.2" fill="none" stroke="#8b1d0d" stroke-width="2" stroke-linecap="round"></path>
+              <path d="M8.2 10L5 13.2" fill="none" stroke="#8b1d0d" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </span>
+          <span>Take Risk</span>
+        </button>
+        <button id="openSettingsBtn" type="button" class="secondary">Open Settings</button>
+      </div>
+      <p id="actionNotice" class="action-notice" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script src="firewall-blocked.js"></script>
+</body>
+</html>

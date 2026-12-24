@@ -1,0 +1,169 @@
+:root {
+  --bg-1: #fff4ef;
+  --bg-2: #ffe9de;
+  --panel: #fffdfb;
+  --ink: #2f1c13;
+  --danger: #b42318;
+  --line: #f1cdc0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Space Grotesk", "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: radial-gradient(circle at 18% 14%, var(--bg-1), var(--bg-2));
+}
+
+.warning-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.warning-card {
+  width: min(820px, 100%);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: 0 20px 40px rgba(82, 28, 22, 0.2);
+  padding: 20px;
+}
+
+.eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--danger);
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+h1 {
+  margin: 8px 0 10px;
+  font-size: 1.65rem;
+}
+
+.summary {
+  margin: 0 0 14px;
+  color: #594236;
+}
+
+.details-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.details-grid div {
+  border: 1px solid #f3ddd3;
+  border-radius: 12px;
+  padding: 10px;
+  background: #fff8f4;
+}
+
+.details-grid dt {
+  margin: 0;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8b5a4a;
+  font-weight: 700;
+}
+
+.details-grid dd {
+  margin: 6px 0 0;
+  font-size: 0.92rem;
+  word-break: break-word;
+}
+
+.blocked-url-label {
+  display: block;
+  margin: 14px 0 6px;
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+#blockedUrl {
+  width: 100%;
+  border: 1px solid #eacabc;
+  border-radius: 12px;
+  padding: 10px;
+  resize: vertical;
+  background: #fff;
+  color: #452f24;
+  font-family: "Consolas", "Menlo", monospace;
+}
+
+.actions-row {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 10px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 700;
+  background: #b42318;
+  color: #fff;
+}
+
+button.secondary {
+  background: #f8ece6;
+  color: #7a3025;
+  border: 1px solid #efc9bc;
+}
+
+button.risk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #f97316;
+  color: #ffffff;
+  border: 1px solid #ea580c;
+}
+
+button.risk-btn:hover {
+  background: #ea580c;
+}
+
+.risk-icon {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+}
+
+.risk-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.action-notice {
+  margin: 10px 0 0;
+  font-size: 0.82rem;
+  color: #8b5a4a;
+  min-height: 1em;
+}
+
+@media (max-width: 680px) {
+  .details-grid,
+  .actions-row {
+    grid-template-columns: 1fr;
+  }
+
+  .warning-card {
+    padding: 16px;
+  }
+}

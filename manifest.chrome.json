@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "Ambigid Suite",
+  "version": "0.1.0",
+  "description": "Generate and autofill 0x-prefixed usernames and passwords.",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+  },
+  "permissions": ["storage", "activeTab", "tabs", "scripting", "debugger", "clipboardWrite", "contextMenus", "webRequest", "webRequestBlocking", "declarativeNetRequest", "declarativeNetRequestWithHostAccess", "webNavigation", "notifications"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "icons": {
+    "16": "src/icons/icon-16.png",
+    "32": "src/icons/icon-32.png",
+    "48": "src/icons/icon-48.png",
+    "128": "src/icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Ambigid Suite",
+    "default_popup": "src/popup.html",
+    "default_icon": {
+      "16": "src/icons/icon-16.png",
+      "32": "src/icons/icon-32.png",
+      "48": "src/icons/icon-48.png"
+    }
+  },
+  "options_page": "src/options.html",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/privacy-shim.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/constants.js", "src/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/icons/icon-16.png",
+        "src/icons/icon-32.png",
+        "src/icons/icon-48.png",
+        "src/icons/icon-96.png",
+        "src/icons/icon-128.png"
+      ],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
