@@ -59,6 +59,19 @@ const FONT_PROTECTION = {
   css: "src/font-protection.css",
   label: "system fonts"
 };
+const FINGERPRINT_PROTECTIONS = [
+  HARDWARE_PROTECTION, DEVICE_MEMORY_PROTECTION, WEBGL_RENDERER_PROTECTION,
+  WEBGL_PIXEL_PROTECTION, FONT_PROTECTION
+];
+const SITE_PROFILES_KEY = "fingerprintSiteProfiles";
+const SITE_OVERRIDES_KEY = "fingerprintSiteOverrides";
+const SITE_OVERRIDE_ALARM = "fingerprint-site-override-expiry";
+const SITE_OVERRIDE_DURATION_MS = 10 * 60 * 1000;
+const PROFILE_PROTECTIONS = {
+  balanced: ["hardwareConcurrencyProtection", "deviceMemoryProtection", "webglRendererProtection"],
+  maximum: FINGERPRINT_PROTECTIONS.map((protection) => protection.setting),
+  compatibility: []
+};
 const MANIFEST_VERSION = Number(runtime?.getManifest?.()?.manifest_version || 0);
 const IS_CHROMIUM_MV3 = MANIFEST_VERSION >= 3 && Boolean(globalThis.chrome?.declarativeNetRequest);
 
@@ -3374,11 +3387,157 @@ function setFingerprintProtectionStatus(protection, message) {
   });
 }
 
+function fingerprintSiteKey(value) {
+  const url = new URL(value);
+  if (!["http:", "https:"].includes(url.protocol) || !url.hostname) {
+    throw new Error("Open an HTTP or HTTPS website.");
+  }
+  return `${url.protocol}//${url.hostname}`;
+}
+
+function fingerprintSitePatterns(protection, settings, now = Date.now()) {
+  const baseEnabled = settings[protection.setting] === true;
+  const profiles = settings[SITE_PROFILES_KEY] || {};
+  const overrides = settings[SITE_OVERRIDES_KEY] || {};
+  const matches = baseEnabled ? ["<all_urls>"] : [];
+  const excludeMatches = [];
+  for (const site of new Set([...Object.keys(profiles), ...Object.keys(overrides)])) {
+    let pattern;
+    try {
+      if (fingerprintSiteKey(site) !== site) {
+        continue;
+      }
+      pattern = `${site}/*`;
+    } catch {
+      continue;
+    }
+    const profile = Number(overrides[site]) > now ? "compatibility" : profiles[site];
+    if (!Object.hasOwn(PROFILE_PROTECTIONS, profile)) {
+      continue;
+    }
+    const enabled = PROFILE_PROTECTIONS[profile].includes(protection.setting);
+    if (enabled && !baseEnabled) {
+      matches.push(pattern);
+    } else if (!enabled && baseEnabled) {
+      excludeMatches.push(pattern);
+    }
+  }
+  return { matches, excludeMatches };
+}
+
+function getFingerprintSiteStorage() {
+  return new Promise((resolve, reject) => {
+    storage.local.get({ [SITE_PROFILES_KEY]: {}, [SITE_OVERRIDES_KEY]: {} }, (result) => {
+      if (runtime?.lastError) {
+        reject(new Error(runtime.lastError.message));
+      } else {
+        resolve(result);
+      }
+    });
+  });
+}
+
+function setFingerprintSiteStorage(values) {
+  return new Promise((resolve, reject) => {
+    storage.local.set(values, () => {
+      if (runtime?.lastError) {
+        reject(new Error(runtime.lastError.message));
+      } else {
+        resolve();
+      }
+    });
+  });
+}
+
+async function scheduleSiteOverrideAlarm(overrides) {
+  const alarms = globalThis.chrome?.alarms;
+  if (!alarms) {
+    throw new Error("Timed compatibility mode is unavailable in this browser.");
+  }
+  const next = Object.values(overrides).filter((value) => Number.isFinite(value) && value > Date.now());
+  if (next.length) {
+    const creation = alarms.create(SITE_OVERRIDE_ALARM, { when: Math.min(...next) });
+    if (!creation || typeof creation.then !== "function") {
+      throw new Error("Timed compatibility mode requires Chromium 111 or later.");
+    }
+    await creation;
+  } else {
+    await alarms.clear(SITE_OVERRIDE_ALARM);
+  }
+}
+
+let siteProfileWork = Promise.resolve();
+function queueSiteProfileWork(work) {
+  const next = siteProfileWork.then(work);
+  siteProfileWork = next.catch((error) => console.error("Site profile update failed:", error));
+  return next;
+}
+
+async function updateFingerprintSiteProfile(url, action, profile) {
+  if (MANIFEST_VERSION !== 3 || !globalThis.chrome?.alarms) {
+    throw new Error("Site fingerprint profiles are available only in supported Chromium browsers.");
+  }
+  const site = fingerprintSiteKey(url);
+  const stored = await getFingerprintSiteStorage();
+  const profiles = { ...stored[SITE_PROFILES_KEY] };
+  const overrides = { ...stored[SITE_OVERRIDES_KEY] };
+  if (action === "profile") {
+    if (profile === "inherit") {
+      delete profiles[site];
+    } else if (Object.hasOwn(PROFILE_PROTECTIONS, profile)) {
+      profiles[site] = profile;
+    } else {
+      throw new Error("Invalid fingerprint profile.");
+    }
+    delete overrides[site];
+  } else if (action === "relax") {
+    overrides[site] = Date.now() + SITE_OVERRIDE_DURATION_MS;
+  } else if (action === "resume") {
+    delete overrides[site];
+  } else {
+    throw new Error("Invalid site profile action.");
+  }
+  await scheduleSiteOverrideAlarm(overrides);
+  try {
+    await setFingerprintSiteStorage({ [SITE_PROFILES_KEY]: profiles, [SITE_OVERRIDES_KEY]: overrides });
+  } catch (error) {
+    try {
+      await scheduleSiteOverrideAlarm(stored[SITE_OVERRIDES_KEY] || {});
+    } catch (alarmError) {
+      throw new Error(`Could not save the profile (${error.message}) or restore the previous timer (${alarmError.message}).`);
+    }
+    throw error;
+  }
+  try {
+    await syncAllFingerprintProtections();
+  } catch (error) {
+    throw new Error(`Profile saved, but not fully applied: ${error.message}`);
+  }
+  return { site, profile: profiles[site] || "inherit", expiresAt: overrides[site] || null };
+}
+
+async function expireFingerprintSiteOverrides() {
+  const stored = await getFingerprintSiteStorage();
+  const overrides = { ...stored[SITE_OVERRIDES_KEY] };
+  let changed = false;
+  for (const [site, expiresAt] of Object.entries(overrides)) {
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      delete overrides[site];
+      changed = true;
+    }
+  }
+  await scheduleSiteOverrideAlarm(overrides);
+  if (changed) {
+    await setFingerprintSiteStorage({ [SITE_OVERRIDES_KEY]: overrides });
+  }
+  await syncAllFingerprintProtections();
+}
+
 async function syncFingerprintProtection(protection) {
   if (MANIFEST_VERSION !== 3) {
     return;
   }
-  const defaults = { [protection.setting]: false };
+  const defaults = { [protection.setting]: false, [SITE_PROFILES_KEY]: {}, [SITE_OVERRIDES_KEY]: {} };
   if (protection.modeSetting) {
     defaults[protection.modeSetting] = "conceal";
   }
@@ -3391,7 +3550,8 @@ async function syncFingerprintProtection(protection) {
       resolve(result);
     });
   });
-  const enabled = settings[protection.setting] === true;
+  const { matches, excludeMatches } = fingerprintSitePatterns(protection, settings);
+  const enabled = matches.length > 0;
   let script = protection.script;
   if (enabled && protection.modeSetting) {
     const mode = settings[protection.modeSetting];
@@ -3413,7 +3573,8 @@ async function syncFingerprintProtection(protection) {
   if (enabled && !registered) {
     const definition = {
       id: protection.id,
-      matches: ["<all_urls>"],
+      matches,
+      excludeMatches,
       js: [script],
       runAt: "document_start",
       world: "MAIN",
@@ -3425,11 +3586,13 @@ async function syncFingerprintProtection(protection) {
     }
     await callScriptingApi("registerContentScripts", [definition]);
   } else if (enabled && registered && (registered.js?.length !== 1 || registered.js[0] !== script
+    || JSON.stringify([...(registered.matches || [])].sort()) !== JSON.stringify([...matches].sort())
+    || JSON.stringify([...(registered.excludeMatches || [])].sort()) !== JSON.stringify([...excludeMatches].sort())
     || (protection.css && (registered.css?.length !== 1 || registered.css[0] !== protection.css)))) {
     if (!scripting.updateContentScripts) {
       throw new Error("Updating dynamic main-world content scripts is unavailable.");
     }
-    const update = { id: protection.id, js: [script] };
+    const update = { id: protection.id, js: [script], matches, excludeMatches };
     if (protection.css) {
       update.css = [protection.css];
     }
@@ -3441,8 +3604,11 @@ async function syncFingerprintProtection(protection) {
   const modeLabel = protection.modeSetting
     ? ` (${settings[protection.modeSetting] === "fixed" ? "fixed profile" : "concealment"})`
     : "";
+  const scopeLabel = settings[protection.setting] === true
+    ? (excludeMatches.length ? " with site profile exceptions" : "")
+    : " for selected site profiles";
   await setFingerprintProtectionStatus(protection, enabled
-    ? `Protection status: enabled${modeLabel} for newly loaded eligible pages.`
+    ? `Protection status: enabled${modeLabel}${scopeLabel} for newly loaded eligible pages.`
     : "Protection status: off. Reload pages to remove the override.");
 }
 
@@ -3460,26 +3626,52 @@ function queueFingerprintProtectionSync(previous, protection) {
 let hardwareProtectionSync = Promise.resolve();
 function scheduleHardwareProtectionSync() {
   hardwareProtectionSync = queueFingerprintProtectionSync(hardwareProtectionSync, HARDWARE_PROTECTION);
+  return hardwareProtectionSync;
 }
 
 let deviceMemoryProtectionSync = Promise.resolve();
 function scheduleDeviceMemoryProtectionSync() {
   deviceMemoryProtectionSync = queueFingerprintProtectionSync(deviceMemoryProtectionSync, DEVICE_MEMORY_PROTECTION);
+  return deviceMemoryProtectionSync;
 }
 
 let webglRendererProtectionSync = Promise.resolve();
 function scheduleWebglRendererProtectionSync() {
   webglRendererProtectionSync = queueFingerprintProtectionSync(webglRendererProtectionSync, WEBGL_RENDERER_PROTECTION);
+  return webglRendererProtectionSync;
 }
 
 let webglPixelProtectionSync = Promise.resolve();
 function scheduleWebglPixelProtectionSync() {
   webglPixelProtectionSync = queueFingerprintProtectionSync(webglPixelProtectionSync, WEBGL_PIXEL_PROTECTION);
+  return webglPixelProtectionSync;
 }
 
 let fontProtectionSync = Promise.resolve();
 function scheduleFontProtectionSync() {
   fontProtectionSync = queueFingerprintProtectionSync(fontProtectionSync, FONT_PROTECTION);
+  return fontProtectionSync;
+}
+
+async function syncAllFingerprintProtections() {
+  await Promise.all([
+    scheduleHardwareProtectionSync(), scheduleDeviceMemoryProtectionSync(),
+    scheduleWebglRendererProtectionSync(), scheduleWebglPixelProtectionSync(), scheduleFontProtectionSync()
+  ]);
+  const statuses = await new Promise((resolve, reject) => {
+    const defaults = Object.fromEntries(FINGERPRINT_PROTECTIONS.map(({ status }) => [status, ""]));
+    storage.local.get(defaults, (result) => {
+      if (runtime?.lastError) {
+        reject(new Error(runtime.lastError.message));
+      } else {
+        resolve(result);
+      }
+    });
+  });
+  const failure = FINGERPRINT_PROTECTIONS.find(({ status }) => /^(Protection status: failed|Protection status: unavailable)/i.test(statuses[status] || ""));
+  if (failure) {
+    throw new Error(`${failure.label}: ${statuses[failure.status]}`);
+  }
 }
 
 function getDnrRuleIdForTab(tabId) {
@@ -4379,6 +4571,10 @@ storage.onChanged?.addListener((changes, areaName) => {
     scheduleFontProtectionSync();
   }
 
+  if (changes[SITE_PROFILES_KEY] || changes[SITE_OVERRIDES_KEY]) {
+    void syncAllFingerprintProtections().catch((error) => console.error("Site profile synchronization failed:", error));
+  }
+
   if (
     changes.firewallEnabled
     || changes.firewallEnabledListIds
@@ -4441,6 +4637,51 @@ runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || !message.type) {
     sendResponse({ ok: false, error: "Invalid message" });
     return;
+  }
+
+  if (["GET_FINGERPRINT_SITE_PROFILE", "SET_FINGERPRINT_SITE_PROFILE", "LIST_FINGERPRINT_SITE_PROFILES"].includes(message.type)) {
+    const senderPage = String(sender?.url || "").split(/[?#]/, 1)[0];
+    if (![runtime.getURL("src/popup.html"), runtime.getURL("src/options.html")].includes(senderPage)) {
+      sendResponse({ ok: false, error: "Site profiles are available only in the extension popup or settings." });
+      return;
+    }
+    queueSiteProfileWork(async () => {
+      if (MANIFEST_VERSION !== 3 || !globalThis.chrome?.alarms) {
+        throw new Error("Site fingerprint profiles are available only in supported Chromium browsers.");
+      }
+      if (message.type === "SET_FINGERPRINT_SITE_PROFILE") {
+        return updateFingerprintSiteProfile(message.url, message.action, message.profile);
+      }
+      if (message.type === "LIST_FINGERPRINT_SITE_PROFILES") {
+        let stored = await getFingerprintSiteStorage();
+        if (Object.values(stored[SITE_OVERRIDES_KEY]).some((expiry) => !Number.isFinite(expiry) || expiry <= Date.now())) {
+          await expireFingerprintSiteOverrides();
+          stored = await getFingerprintSiteStorage();
+        }
+        const profiles = stored[SITE_PROFILES_KEY];
+        const overrides = stored[SITE_OVERRIDES_KEY];
+        const sites = [...new Set([...Object.keys(profiles), ...Object.keys(overrides)])].sort();
+        return { sites: sites.map((site) => ({
+          site,
+          profile: profiles[site] || "inherit",
+          expiresAt: overrides[site] || null
+        })) };
+      }
+      const site = fingerprintSiteKey(message.url);
+      let stored = await getFingerprintSiteStorage();
+      if (Number.isFinite(stored[SITE_OVERRIDES_KEY]?.[site]) && stored[SITE_OVERRIDES_KEY][site] <= Date.now()) {
+        await expireFingerprintSiteOverrides();
+        stored = await getFingerprintSiteStorage();
+      }
+      const expiresAt = stored[SITE_OVERRIDES_KEY]?.[site];
+      return {
+        site,
+        profile: stored[SITE_PROFILES_KEY]?.[site] || "inherit",
+        expiresAt: Number.isFinite(expiresAt) && expiresAt > Date.now() ? expiresAt : null
+      };
+    }).then((result) => sendResponse({ ok: true, ...result }))
+      .catch((error) => sendResponse({ ok: false, error: error.message }));
+    return true;
   }
 
   if (message.type === "GET_FIREWALL_STATUS") {
@@ -4962,6 +5203,17 @@ runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   sendResponse({ ok: false, error: "Unsupported message type" });
 });
+
+globalThis.chrome?.alarms?.onAlarm?.addListener((alarm) => {
+  if (alarm.name === SITE_OVERRIDE_ALARM) {
+    void queueSiteProfileWork(expireFingerprintSiteOverrides)
+      .catch((error) => console.error("Failed to expire site compatibility mode:", error));
+  }
+});
+if (MANIFEST_VERSION === 3 && globalThis.chrome?.alarms) {
+  void queueSiteProfileWork(expireFingerprintSiteOverrides)
+    .catch((error) => console.error("Failed to restore site compatibility timers:", error));
+}
 
 refreshUserAgentConfigFromSettings();
 syncForcePrivacyMainScriptRegistration();

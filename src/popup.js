@@ -33,8 +33,17 @@ const tabPanels = {
   "user-agent": document.getElementById("tab-user-agent"),
   "website-manager": document.getElementById("tab-website-manager"),
   firewall: document.getElementById("tab-firewall"),
-  misc: document.getElementById("tab-misc")
+  misc: document.getElementById("tab-misc"),
+  privacy: document.getElementById("tab-privacy")
 };
+const privacySiteEl = document.getElementById("privacySite");
+const privacyProfileEl = document.getElementById("privacyProfile");
+const privacyProfileStatusEl = document.getElementById("privacyProfileStatus");
+const savePrivacyProfileBtnEl = document.getElementById("savePrivacyProfileBtn");
+const pausePrivacyProfileBtnEl = document.getElementById("pausePrivacyProfileBtn");
+const resumePrivacyProfileBtnEl = document.getElementById("resumePrivacyProfileBtn");
+let privacyTabId = null;
+let privacySiteKey = null;
 const popupUserAgentModeEl = document.getElementById("popupUserAgentMode");
 const popupCustomUserAgentRowEl = document.getElementById("popupCustomUserAgentRow");
 const popupCustomUserAgentEl = document.getElementById("popupCustomUserAgent");
@@ -307,11 +316,79 @@ function initializePopupTabs() {
     button.addEventListener("click", () => {
       const tabId = button.dataset.tab || "credentials";
       setActivePopupTab(tabId);
+      if (tabId === "privacy") {
+        void loadPrivacyProfile();
+      }
     });
   });
 
   setActivePopupTab("credentials");
   popupTabsReady = true;
+}
+
+function popupPrivacySiteKey(url) {
+  try {
+    const parsed = new URL(url);
+    return ["http:", "https:"].includes(parsed.protocol) ? `${parsed.protocol}//${parsed.hostname}` : null;
+  } catch {
+    return null;
+  }
+}
+
+function setPrivacyControls(enabled, temporary = false) {
+  privacyProfileEl.disabled = !enabled;
+  savePrivacyProfileBtnEl.disabled = !enabled;
+  pausePrivacyProfileBtnEl.disabled = !enabled;
+  resumePrivacyProfileBtnEl.disabled = !enabled || !temporary;
+}
+
+async function loadPrivacyProfile() {
+  setPrivacyControls(false);
+  privacyProfileStatusEl.textContent = "Checking profile...";
+  const tab = await getActiveTab();
+  const site = popupPrivacySiteKey(tab?.url);
+  privacyTabId = tab?.id ?? null;
+  privacySiteKey = site;
+  privacySiteEl.textContent = site ? `Site: ${site} (all ports)` : "Open an HTTP or HTTPS website.";
+  if (!site) {
+    privacyProfileStatusEl.textContent = "Site profiles are unavailable on this page.";
+    return;
+  }
+  const response = await sendMessage({ type: "GET_FINGERPRINT_SITE_PROFILE", url: tab.url });
+  if (!response?.ok) {
+    privacyProfileStatusEl.textContent = response?.error || "Could not load the site profile.";
+    return;
+  }
+  privacyProfileEl.value = response.profile;
+  setPrivacyControls(true, Boolean(response.expiresAt));
+  privacyProfileStatusEl.textContent = response.expiresAt
+    ? `Temporary compatibility mode until ${new Date(response.expiresAt).toLocaleTimeString()}. Reload after expiry to restore protection.`
+    : "Profile loaded. Reload pages after changing it.";
+}
+
+async function changePrivacyProfile(action) {
+  setPrivacyControls(false);
+  const tab = await getActiveTab();
+  if (tab?.id !== privacyTabId || popupPrivacySiteKey(tab?.url) !== privacySiteKey) {
+    privacyProfileStatusEl.textContent = "The active site changed. Reopen Privacy to refresh.";
+    return;
+  }
+  const response = await sendMessage({
+    type: "SET_FINGERPRINT_SITE_PROFILE",
+    url: tab.url,
+    action,
+    profile: privacyProfileEl.value
+  });
+  if (!response?.ok) {
+    const error = response?.error || "Could not update the site profile.";
+    await loadPrivacyProfile();
+    privacyProfileStatusEl.textContent = error;
+    return;
+  }
+  await loadPrivacyProfile();
+  if (!response.expiresAt) {
+    privacyProfileStatusEl.textContent = "Profile updated. Reload affected pages to apply it.";
+  }
 }
 
 function ensurePopupUserAgentControlsRendered(customProfiles = []) {
@@ -1419,6 +1496,9 @@ popupUserAgentModeEl?.addEventListener("change", () => {
 });
 popupRefreshManagerBtnEl?.addEventListener("click", refreshPopupManagerSummary);
 popupOpenManagerBtnEl?.addEventListener("click", openWebsiteManagerFromPopup);
+savePrivacyProfileBtnEl?.addEventListener("click", () => void changePrivacyProfile("profile"));
+pausePrivacyProfileBtnEl?.addEventListener("click", () => void changePrivacyProfile("relax"));
+resumePrivacyProfileBtnEl?.addEventListener("click", () => void changePrivacyProfile("resume"));
 popupFirewallRefreshBtnEl?.addEventListener("click", refreshPopupFirewallLists);
 popupCustomUserAgentEl?.addEventListener("input", () => queuePopupAutoSave("user-agent"));
 popupCustomUserAgentEl?.addEventListener("change", () => queuePopupAutoSave("user-agent"));

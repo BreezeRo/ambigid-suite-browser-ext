@@ -6,7 +6,7 @@
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
   },
-  "permissions": ["storage", "activeTab", "tabs", "scripting", "debugger", "clipboardWrite", "contextMenus", "webRequest", "webRequestBlocking", "declarativeNetRequest", "declarativeNetRequestWithHostAccess", "webNavigation", "notifications"],
+  "permissions": ["storage", "activeTab", "tabs", "scripting", "debugger", "clipboardWrite", "contextMenus", "webRequest", "webRequestBlocking", "declarativeNetRequest", "declarativeNetRequestWithHostAccess", "webNavigation", "notifications", "alarms"],
   "host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "src/background.js"

@@ -438,6 +438,34 @@
       <h2>Fingerprint</h2>
       <p class="section-note">Choose which browser fingerprinting signals to limit. These protections are available in Chromium-based browsers.</p>
       <div class="settings-group">
+        <h3>Per-site fingerprint profiles</h3>
+        <p class="section-note">Manage the same profiles available in the popup. Use a full HTTP or HTTPS address; profiles apply to the hostname and scheme across all ports, including matching embedded frames.</p>
+        <div class="field-grid">
+          <div>
+            <label for="fingerprintSiteUrl">Website URL</label>
+            <input id="fingerprintSiteUrl" type="url" placeholder="https://example.com" disabled>
+          </div>
+          <div>
+            <label for="fingerprintSiteProfile">Profile</label>
+            <select id="fingerprintSiteProfile" disabled>
+              <option value="inherit">Use global settings</option>
+              <option value="balanced">Balanced: hardware, memory, renderer</option>
+              <option value="maximum">Maximum: all five controls</option>
+              <option value="compatibility">Compatibility: all five off</option>
+            </select>
+          </div>
+        </div>
+        <div class="log-view-toolbar">
+          <button id="saveFingerprintSiteProfileBtn" type="button" class="secondary-btn" disabled>Save profile</button>
+          <button id="relaxFingerprintSiteProfileBtn" type="button" class="secondary-btn" disabled>Relax for 10 minutes</button>
+          <button id="resumeFingerprintSiteProfileBtn" type="button" class="secondary-btn" disabled>End temporary relaxation</button>
+        </div>
+        <p id="fingerprintSiteProfileStatus" class="auth-notice" role="status" aria-live="polite">Checking profile availability.</p>
+        <p class="section-note">Reload affected pages after changes or expiry. Third-party frames follow their own profiles. Firewall and other controls are unchanged.</p>
+        <h3>Saved site profiles</h3>
+        <div id="fingerprintSiteProfileList" class="site-profile-list" aria-live="polite"></div>
+      </div>
+      <div class="settings-group">
         <h3>Hardware concurrency</h3>
         <label class="checkbox-row" for="hardwareConcurrencyProtection">
           <input id="hardwareConcurrencyProtection" type="checkbox" disabled>

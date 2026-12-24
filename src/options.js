@@ -84,6 +84,16 @@ const dashboardVaultStatusEl = document.getElementById("dashboardVaultStatus");
 const dashboardVaultDetailEl = document.getElementById("dashboardVaultDetail");
 const dashboardActivityListEl = document.getElementById("dashboardActivityList");
 const dashboardUpdatedAtEl = document.getElementById("dashboardUpdatedAt");
+const fingerprintSiteUrlEl = document.getElementById("fingerprintSiteUrl");
+const fingerprintSiteProfileEl = document.getElementById("fingerprintSiteProfile");
+const fingerprintSiteProfileStatusEl = document.getElementById("fingerprintSiteProfileStatus");
+const fingerprintSiteProfileListEl = document.getElementById("fingerprintSiteProfileList");
+const saveFingerprintSiteProfileBtnEl = document.getElementById("saveFingerprintSiteProfileBtn");
+const relaxFingerprintSiteProfileBtnEl = document.getElementById("relaxFingerprintSiteProfileBtn");
+const resumeFingerprintSiteProfileBtnEl = document.getElementById("resumeFingerprintSiteProfileBtn");
+let fingerprintSiteProfileBusy = false;
+let fingerprintSiteProfileRequest = 0;
+let fingerprintSiteProfileAvailable = false;
 const fingerprintProtections = [
   {
     input: document.getElementById("hardwareConcurrencyProtection"),
@@ -695,6 +705,116 @@ function sendRuntimeMessage(message) {
   });
 }
 
+function setFingerprintSiteProfileControls(enabled) {
+  [
+    fingerprintSiteUrlEl, fingerprintSiteProfileEl, saveFingerprintSiteProfileBtnEl,
+    relaxFingerprintSiteProfileBtnEl, resumeFingerprintSiteProfileBtnEl
+  ].forEach((element) => { element.disabled = !enabled; });
+}
+
+async function refreshFingerprintSiteProfiles() {
+  const request = ++fingerprintSiteProfileRequest;
+  let response;
+  try {
+    response = await sendRuntimeMessage({ type: "LIST_FINGERPRINT_SITE_PROFILES" });
+  } catch (error) {
+    response = { ok: false, error: error.message };
+  }
+  if (request !== fingerprintSiteProfileRequest) {
+    return false;
+  }
+  if (!response?.ok || !Array.isArray(response.sites)) {
+    fingerprintSiteProfileAvailable = false;
+    setFingerprintSiteProfileControls(false);
+    fingerprintSiteProfileStatusEl.textContent = response?.error || "Could not load site profiles.";
+    return false;
+  }
+
+  setFingerprintSiteProfileControls(!fingerprintSiteProfileBusy);
+  fingerprintSiteProfileListEl.replaceChildren();
+  if (response.sites.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "auth-notice";
+    empty.textContent = "No saved site profiles or temporary overrides.";
+    fingerprintSiteProfileListEl.appendChild(empty);
+  }
+  const labels = {
+    inherit: "Use global settings",
+    balanced: "Balanced",
+    maximum: "Maximum",
+    compatibility: "Compatibility"
+  };
+  response.sites.forEach(({ site, profile, expiresAt }) => {
+    const row = document.createElement("div");
+    row.className = "site-profile-row";
+    const details = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = site;
+    const summary = document.createElement("p");
+    summary.className = "auth-notice";
+    summary.textContent = `Saved: ${labels[profile] || profile}${expiresAt
+      ? ` | Relaxed until ${new Date(expiresAt).toLocaleString()}`
+      : ""}`;
+    details.append(title, summary);
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "secondary-btn";
+    edit.textContent = "Select";
+    edit.setAttribute("aria-label", `Select profile for ${site}`);
+    edit.addEventListener("click", () => {
+      fingerprintSiteUrlEl.value = site;
+      fingerprintSiteProfileEl.value = profile;
+      fingerprintSiteProfileStatusEl.textContent = `Selected ${site}.`;
+    });
+    row.append(details, edit);
+    fingerprintSiteProfileListEl.appendChild(row);
+  });
+  if (!fingerprintSiteProfileAvailable) {
+    fingerprintSiteProfileStatusEl.textContent = "Enter a website URL or select a saved profile.";
+  }
+  fingerprintSiteProfileAvailable = true;
+  return true;
+}
+
+async function changeFingerprintSiteProfile(action) {
+  const url = fingerprintSiteUrlEl.value.trim();
+  if (!url) {
+    fingerprintSiteProfileStatusEl.textContent = "Enter an HTTP or HTTPS website URL.";
+    return;
+  }
+  fingerprintSiteProfileBusy = true;
+  setFingerprintSiteProfileControls(false);
+  fingerprintSiteProfileStatusEl.textContent = "Applying profile...";
+  let response;
+  try {
+    response = await sendRuntimeMessage({
+      type: "SET_FINGERPRINT_SITE_PROFILE",
+      url,
+      action,
+      profile: fingerprintSiteProfileEl.value
+    });
+  } catch (error) {
+    response = { ok: false, error: error.message };
+  }
+  const refreshed = await refreshFingerprintSiteProfiles();
+  fingerprintSiteProfileBusy = false;
+  if (refreshed) {
+    setFingerprintSiteProfileControls(true);
+  }
+  if (!response?.ok) {
+    fingerprintSiteProfileStatusEl.textContent = response?.error || "Could not update the site profile.";
+    return;
+  }
+  if (!refreshed) {
+    return;
+  }
+  fingerprintSiteUrlEl.value = response.site;
+  fingerprintSiteProfileEl.value = response.profile;
+  fingerprintSiteProfileStatusEl.textContent = response.expiresAt
+    ? `Temporary compatibility mode until ${new Date(response.expiresAt).toLocaleString()}. Reload after expiry.`
+    : "Profile updated. Reload affected pages to apply it.";
+}
+
 function syncSessionPassphrase(passphrase) {
   const value = String(passphrase || "").trim();
   if (!value) {
@@ -812,6 +932,9 @@ function applySettingsTab(tabId) {
 
   if (target === "dashboard") {
     void refreshDashboard();
+  }
+  if (target === "fingerprint" && !fingerprintSiteProfileBusy) {
+    void refreshFingerprintSiteProfiles();
   }
 }
 
@@ -2985,6 +3108,9 @@ contentwallBlockStringsEl?.addEventListener("input", refreshContentwallRuleViews
 contentwallBlockStringsEl?.addEventListener("change", refreshContentwallRuleViews);
 contentwallAlertStringsEl?.addEventListener("input", refreshContentwallRuleViews);
 contentwallAlertStringsEl?.addEventListener("change", refreshContentwallRuleViews);
+saveFingerprintSiteProfileBtnEl.addEventListener("click", () => void changeFingerprintSiteProfile("profile"));
+relaxFingerprintSiteProfileBtnEl.addEventListener("click", () => void changeFingerprintSiteProfile("relax"));
+resumeFingerprintSiteProfileBtnEl.addEventListener("click", () => void changeFingerprintSiteProfile("resume"));
 storage.onChanged?.addListener((changes, area) => {
   if (area === "local") {
     fingerprintProtections.forEach(({ status, statusKey }) => {
@@ -2995,6 +3121,10 @@ storage.onChanged?.addListener((changes, area) => {
     if (changes.webglRendererProtectionMode) {
       savedWebglRendererProtectionMode = changes.webglRendererProtectionMode.newValue;
       webglRendererProtectionModeEl.value = savedWebglRendererProtectionMode;
+    }
+    if ((changes.fingerprintSiteProfiles || changes.fingerprintSiteOverrides) && !fingerprintSiteProfileBusy
+      && !document.querySelector('.settings-panel[data-settings-tab="fingerprint"]')?.classList.contains("hidden")) {
+      void refreshFingerprintSiteProfiles();
     }
     void refreshDashboard();
   }

@@ -210,6 +210,36 @@ h3 {
   color: #344b45;
 }
 
+.site-profile-list {
+  display: grid;
+  gap: 7px;
+}
+
+.site-profile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+}
+
+.site-profile-row div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.site-profile-row button {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.site-profile-row .auth-notice {
+  margin: 3px 0 0;
+}
+
 .dashboard-heading,
 .dashboard-subheading {
   display: flex;

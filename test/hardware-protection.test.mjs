@@ -5,20 +5,37 @@ import vm from "node:vm";
 
 const source = (name) => readFileSync(new URL(`../src/${name}`, import.meta.url), "utf8");
 
-function createBackground(initial = {}) {
+function createBackground(initial = {}, manifestVersion = 3) {
   let ready = false;
   let onChanged;
   let failRegistration = false;
   let failUpdate = false;
+  let failAlarm = false;
+  let alarm;
+  let onMessage;
+  let onAlarm;
   const stored = { ...initial };
   const scripts = new Map();
   const errors = [];
   const runtime = {
-    getManifest: () => ({ manifest_version: 3 }),
-    onMessage: { addListener() {} }
+    getManifest: () => ({ manifest_version: manifestVersion }),
+    getURL: (path) => `chrome-extension://test/${path}`,
+    onMessage: { addListener(listener) { onMessage = listener; } }
   };
   const api = {
     runtime,
+    alarms: {
+      onAlarm: { addListener(listener) { onAlarm = listener; } },
+      async create(name, info) {
+        if (failAlarm) {
+          throw new Error("Alarm failed");
+        }
+        alarm = { name, ...info };
+      },
+      async clear(name) {
+        if (alarm?.name === name) alarm = undefined;
+      }
+    },
     storage: {
       local: {
         get(defaults, callback) {
@@ -83,6 +100,18 @@ function createBackground(initial = {}) {
     context,
     failRegistration() { failRegistration = true; },
     failUpdate() { failUpdate = true; },
+    failAlarm() { failAlarm = true; },
+    getAlarm() { return alarm; },
+    sendMessage(message, senderUrl = "chrome-extension://test/src/popup.html") {
+      return new Promise((resolve) => onMessage(message, { url: senderUrl }, resolve));
+    },
+    async fireAlarm() {
+      onAlarm({ name: "fingerprint-site-override-expiry" });
+      await vm.runInContext("siteProfileWork", context);
+    },
+    async setProfile(url, action, profile = "inherit") {
+      return vm.runInContext(`queueSiteProfileWork(() => updateFingerprintSiteProfile(${JSON.stringify(url)}, ${JSON.stringify(action)}, ${JSON.stringify(profile)}))`, context);
+    },
     async sync() {
       vm.runInContext("scheduleHardwareProtectionSync()", context);
       await vm.runInContext("hardwareProtectionSync", context);
@@ -119,6 +148,103 @@ function createBackground(initial = {}) {
     }
   };
 }
+
+test("site profiles scope each fingerprint protection and preserve global defaults", async () => {
+  const background = createBackground({ hardwareConcurrencyProtection: true, fontProtection: true });
+  await background.setProfile("https://example.com:8443/path", "profile", "balanced");
+  assert.deepEqual(Array.from(background.scripts.get("ambigid-hardware-concurrency").matches), ["<all_urls>"]);
+  assert.deepEqual(Array.from(background.scripts.get("ambigid-device-memory").matches), ["https://example.com/*"]);
+  assert.deepEqual(Array.from(background.scripts.get("ambigid-webgl-renderer").matches), ["https://example.com/*"]);
+  assert.equal(background.scripts.has("ambigid-webgl-pixels"), false);
+  assert.deepEqual(Array.from(background.scripts.get("ambigid-system-fonts").excludeMatches), ["https://example.com/*"]);
+
+  await background.setProfile("https://example.com/", "profile", "maximum");
+  assert.deepEqual(Array.from(background.scripts.get("ambigid-webgl-pixels").matches), ["https://example.com/*"]);
+  assert.deepEqual(Array.from(background.scripts.get("ambigid-system-fonts").excludeMatches), []);
+
+  await background.setProfile("https://example.com/", "profile", "inherit");
+  assert.equal(background.scripts.has("ambigid-device-memory"), false);
+  assert.equal(background.scripts.has("ambigid-webgl-renderer"), false);
+  assert.equal(background.scripts.has("ambigid-webgl-pixels"), false);
+  assert.deepEqual(Array.from(background.scripts.get("ambigid-system-fonts").matches), ["<all_urls>"]);
+});
+
+test("temporary compatibility restores the saved profile on expiry", async () => {
+  const background = createBackground({ hardwareConcurrencyProtection: true });
+  await background.setProfile("https://example.com", "profile", "maximum");
+  const result = await background.setProfile("https://example.com", "relax");
+  assert.ok(result.expiresAt > Date.now());
+  assert.equal(background.getAlarm().when, result.expiresAt);
+  assert.deepEqual(Array.from(background.scripts.get("ambigid-hardware-concurrency").excludeMatches), ["https://example.com/*"]);
+  assert.equal(background.scripts.has("ambigid-webgl-pixels"), false);
+  background.stored.fingerprintSiteOverrides["https://example.com"] = Date.now() - 1;
+  await background.fireAlarm();
+  assert.equal(background.getAlarm(), undefined);
+  assert.equal(background.stored.fingerprintSiteProfiles["https://example.com"], "maximum");
+  assert.deepEqual(Array.from(background.scripts.get("ambigid-hardware-concurrency").excludeMatches), []);
+  assert.deepEqual(Array.from(background.scripts.get("ambigid-webgl-pixels").matches), ["https://example.com/*"]);
+});
+
+test("profile messages are restricted to extension pages and settings lists saved and temporary profiles", async () => {
+  const background = createBackground();
+  const forbidden = await background.sendMessage(
+    { type: "SET_FINGERPRINT_SITE_PROFILE", url: "https://example.com", action: "profile", profile: "maximum" },
+    "https://example.com/"
+  );
+  assert.equal(forbidden.ok, false);
+  const saved = await background.sendMessage({
+    type: "SET_FINGERPRINT_SITE_PROFILE", url: "https://example.com", action: "profile", profile: "balanced"
+  });
+  assert.equal(saved.ok, true);
+  const loaded = await background.sendMessage({ type: "GET_FINGERPRINT_SITE_PROFILE", url: "https://example.com" });
+  assert.equal(loaded.profile, "balanced");
+  assert.equal(loaded.expiresAt, null);
+  const settingsPage = "chrome-extension://test/src/options.html#fingerprint";
+  const relaxed = await background.sendMessage({
+    type: "SET_FINGERPRINT_SITE_PROFILE", url: "https://other.example", action: "relax"
+  }, settingsPage);
+  assert.equal(relaxed.ok, true);
+  const list = await background.sendMessage({ type: "LIST_FINGERPRINT_SITE_PROFILES" }, settingsPage);
+  assert.equal(list.ok, true);
+  assert.equal(list.sites.length, 2);
+  assert.equal(list.sites[0].site, "https://example.com");
+  assert.equal(list.sites[0].profile, "balanced");
+  assert.equal(list.sites[1].profile, "inherit");
+  assert.equal(list.sites[1].expiresAt, relaxed.expiresAt);
+  const denied = await background.sendMessage({ type: "LIST_FINGERPRINT_SITE_PROFILES" }, "https://example.com/");
+  assert.equal(denied.ok, false);
+});
+
+test("Firefox reports fingerprint site profiles as unavailable", async () => {
+  const background = createBackground({}, 2);
+  const result = await background.sendMessage({ type: "GET_FINGERPRINT_SITE_PROFILE", url: "https://example.com" });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /Chromium/);
+});
+
+test("multiple overrides retain the earliest timer and resume independently", async () => {
+  const background = createBackground();
+  await background.setProfile("https://example.com", "profile", "maximum");
+  await background.setProfile("http://example.com", "profile", "balanced");
+  const first = await background.setProfile("https://example.com", "relax");
+  const second = await background.setProfile("http://example.com", "relax");
+  assert.equal(background.getAlarm().when, first.expiresAt);
+  await background.setProfile("https://example.com", "resume");
+  assert.equal(background.getAlarm().when, second.expiresAt);
+  assert.deepEqual(Array.from(background.scripts.get("ambigid-webgl-pixels").matches), ["https://example.com/*"]);
+  assert.equal(background.stored.fingerprintSiteProfiles["http://example.com"], "balanced");
+});
+
+test("failed timers or registrations are reported instead of claiming profile success", async () => {
+  const alarmFailure = createBackground();
+  alarmFailure.failAlarm();
+  await assert.rejects(alarmFailure.setProfile("https://example.com", "relax"), /Alarm failed/);
+  assert.equal(alarmFailure.stored.fingerprintSiteOverrides, undefined);
+  const registrationFailure = createBackground();
+  registrationFailure.failRegistration();
+  await assert.rejects(registrationFailure.setProfile("https://example.com", "profile", "maximum"), /Registration failed/);
+  await assert.rejects(registrationFailure.setProfile("file:///example", "profile", "maximum"), /HTTP or HTTPS/);
+});
 
 test("hardware concurrency override reports 8 while preserving native receiver checks", () => {
   const context = vm.createContext({ console });

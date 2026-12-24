@@ -68,6 +68,10 @@
           <span class="tab-icon">MS</span>
           <span class="tab-label">Misc</span>
         </button>
+        <button type="button" class="tab-icon-btn" data-tab="privacy" aria-label="Site privacy">
+          <span class="tab-icon">FP</span>
+          <span class="tab-label">Privacy</span>
+        </button>
       </nav>
 
       <section id="tab-credentials" class="tab-panel" aria-live="polite">
@@ -235,6 +239,24 @@
 
         <button id="saveMiscBtn" type="button" class="primary">Save Misc Settings</button>
         <p id="popupMiscStatus" class="status">Misc status: pending.</p>
+      </section>
+
+      <section id="tab-privacy" class="tab-panel hidden">
+        <p id="privacySite" class="status">Checking current site...</p>
+        <label class="field-label" for="privacyProfile">Fingerprint profile</label>
+        <select id="privacyProfile" disabled>
+          <option value="inherit">Use global settings</option>
+          <option value="balanced">Balanced: hardware, memory, renderer</option>
+          <option value="maximum">Maximum: all five controls</option>
+          <option value="compatibility">Compatibility: all five off</option>
+        </select>
+        <div class="row">
+          <button id="savePrivacyProfileBtn" type="button" disabled>Save profile</button>
+          <button id="pausePrivacyProfileBtn" type="button" disabled>Relax for 10 minutes</button>
+        </div>
+        <button id="resumePrivacyProfileBtn" type="button" disabled>End temporary relaxation</button>
+        <p id="privacyProfileStatus" class="status" role="status" aria-live="polite"></p>
+        <p class="status">Reload affected pages after changes or expiry. Profiles apply to matching frame URLs, including frames embedded on other sites; third-party frames may differ. Firewall and other controls are unchanged.</p>
       </section>
 
       <button id="openSettingsBtn" type="button" class="settings-btn">Open Settings</button>
