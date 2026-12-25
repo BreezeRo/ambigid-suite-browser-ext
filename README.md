@@ -33,23 +33,27 @@ The passphrase can be cached in extension memory and, where supported, browser s
 
 ## Fingerprint controls and site profiles
 
-In Chromium, Settings > **Fingerprint** contains optional global controls for hardware concurrency, device memory, WebGL renderer information, supported WebGL pixel reads/exports, and page fonts. Controls apply to newly loaded eligible pages and frames; changing them does not undo modifications already installed in an open page.
+In Chromium, Settings > **Fingerprint** contains global controls for hardware concurrency, device memory, WebGL renderer information, supported WebGL pixel reads/exports, page fonts, and mouse movement. Mouse movement blocking is on by default; the other controls are optional. Controls apply to newly loaded eligible pages and frames; changing them does not undo modifications already installed in an open page.
 
 The popup's **Privacy** tab controls the current site. Settings > **Fingerprint** also lists saved profiles and allows editing them using an HTTP or HTTPS URL:
 
 - **Use global settings:** remove the site's saved profile.
-- **Balanced:** enable hardware concurrency, device memory, and WebGL renderer controls.
-- **Maximum:** enable all five fingerprint controls.
-- **Compatibility:** disable those five controls for the site.
+- **Balanced:** enable hardware concurrency, device memory, WebGL renderer, and mouse movement controls.
+- **Maximum:** enable all six fingerprint controls.
+- **Compatibility:** disable those six controls for the site.
 - **Relax for 10 minutes:** temporarily use Compatibility, then return to the saved profile. **End temporary relaxation** restores it sooner. Timed relaxation requires Chromium 111 or newer.
 
 Select an existing site in Settings to edit its profile or end its temporary relaxation. Profile matching uses scheme and hostname across all ports, not subdomains. A matching frame receives its own profile even when embedded on another site; third-party frames follow their own matching profiles or the global settings. Renderer protection uses the globally selected renderer mode. Profiles do not change firewall, contentwall, User-Agent, or Do Not Track settings.
+
+Existing Balanced and Maximum profiles also enable mouse movement blocking. To make an exception, choose Compatibility in the popup's Privacy tab or in Settings; this disables the other fingerprint controls for that site as well.
 
 Reload affected pages after changing a profile and again after a temporary relaxation expires. Browser alarms can be delayed, including while the device sleeps. A loaded page can retain the previous behavior until it is reloaded.
 
 ### Coverage and compatibility
 
 Hardware and device-memory normalization report fixed values where the corresponding APIs are available. WebGL renderer protection can conceal debug renderer information or report a fixed example profile. WebGL pixel protection affects HTML canvas exports and supported RGBA/unsigned-byte reads of the default framebuffer; copied canvases and other read formats or framebuffer configurations are not covered. Font protection overrides page fonts and can break layouts or icons.
+
+Mouse movement protection attempts to stop trusted mousemove, mouse pointermove, and mouse pointerrawupdate events before page handlers receive them. It can break menus, drawing, drag-and-drop, and games. It does not hide the visible cursor or block clicks, hover state, touch or pen pointer events, or other signals that can reveal position. Earlier page listeners, inaccessible pages or frames, and page interference can also limit protection. Use Compatibility or temporarily relax a site's profile if it breaks, and reload the affected page. A matching embedded frame uses its own profile, so excluding a top-level site does not automatically exclude third-party frames. It is unavailable in Firefox.
 
 These controls do not cover every fingerprinting surface, workers, WebGPU, or device-memory request headers. Fixed profiles are approximations, not verified common configurations. A changed value can itself be distinctive. The extension does not guarantee anonymity or a lower fingerprinting score.
 

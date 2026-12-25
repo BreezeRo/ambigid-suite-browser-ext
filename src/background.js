@@ -18,6 +18,7 @@ const DEVICE_MEMORY_PROTECTION_SCRIPT_ID = "ambigid-device-memory";
 const WEBGL_RENDERER_PROTECTION_SCRIPT_ID = "ambigid-webgl-renderer";
 const WEBGL_PIXEL_PROTECTION_SCRIPT_ID = "ambigid-webgl-pixels";
 const FONT_PROTECTION_SCRIPT_ID = "ambigid-system-fonts";
+const MOUSE_MOVEMENT_PROTECTION_SCRIPT_ID = "ambigid-mouse-movement";
 const HARDWARE_PROTECTION = {
   id: HARDWARE_PROTECTION_SCRIPT_ID,
   setting: "hardwareConcurrencyProtection",
@@ -59,16 +60,24 @@ const FONT_PROTECTION = {
   css: "src/font-protection.css",
   label: "system fonts"
 };
+const MOUSE_MOVEMENT_PROTECTION = {
+  id: MOUSE_MOVEMENT_PROTECTION_SCRIPT_ID,
+  setting: "mouseMovementProtection",
+  status: "mouseMovementProtectionStatus",
+  script: "src/mouse-movement-protection.js",
+  label: "mouse movement",
+  defaultEnabled: true
+};
 const FINGERPRINT_PROTECTIONS = [
   HARDWARE_PROTECTION, DEVICE_MEMORY_PROTECTION, WEBGL_RENDERER_PROTECTION,
-  WEBGL_PIXEL_PROTECTION, FONT_PROTECTION
+  WEBGL_PIXEL_PROTECTION, FONT_PROTECTION, MOUSE_MOVEMENT_PROTECTION
 ];
 const SITE_PROFILES_KEY = "fingerprintSiteProfiles";
 const SITE_OVERRIDES_KEY = "fingerprintSiteOverrides";
 const SITE_OVERRIDE_ALARM = "fingerprint-site-override-expiry";
 const SITE_OVERRIDE_DURATION_MS = 10 * 60 * 1000;
 const PROFILE_PROTECTIONS = {
-  balanced: ["hardwareConcurrencyProtection", "deviceMemoryProtection", "webglRendererProtection"],
+  balanced: ["hardwareConcurrencyProtection", "deviceMemoryProtection", "webglRendererProtection", "mouseMovementProtection"],
   maximum: FINGERPRINT_PROTECTIONS.map((protection) => protection.setting),
   compatibility: []
 };
@@ -3537,7 +3546,7 @@ async function syncFingerprintProtection(protection) {
   if (MANIFEST_VERSION !== 3) {
     return;
   }
-  const defaults = { [protection.setting]: false, [SITE_PROFILES_KEY]: {}, [SITE_OVERRIDES_KEY]: {} };
+  const defaults = { [protection.setting]: protection.defaultEnabled === true, [SITE_PROFILES_KEY]: {}, [SITE_OVERRIDES_KEY]: {} };
   if (protection.modeSetting) {
     defaults[protection.modeSetting] = "conceal";
   }
@@ -3653,10 +3662,17 @@ function scheduleFontProtectionSync() {
   return fontProtectionSync;
 }
 
+let mouseMovementProtectionSync = Promise.resolve();
+function scheduleMouseMovementProtectionSync() {
+  mouseMovementProtectionSync = queueFingerprintProtectionSync(mouseMovementProtectionSync, MOUSE_MOVEMENT_PROTECTION);
+  return mouseMovementProtectionSync;
+}
+
 async function syncAllFingerprintProtections() {
   await Promise.all([
     scheduleHardwareProtectionSync(), scheduleDeviceMemoryProtectionSync(),
-    scheduleWebglRendererProtectionSync(), scheduleWebglPixelProtectionSync(), scheduleFontProtectionSync()
+    scheduleWebglRendererProtectionSync(), scheduleWebglPixelProtectionSync(), scheduleFontProtectionSync(),
+    scheduleMouseMovementProtectionSync()
   ]);
   const statuses = await new Promise((resolve, reject) => {
     const defaults = Object.fromEntries(FINGERPRINT_PROTECTIONS.map(({ status }) => [status, ""]));
@@ -4571,6 +4587,10 @@ storage.onChanged?.addListener((changes, areaName) => {
     scheduleFontProtectionSync();
   }
 
+  if (changes.mouseMovementProtection) {
+    scheduleMouseMovementProtectionSync();
+  }
+
   if (changes[SITE_PROFILES_KEY] || changes[SITE_OVERRIDES_KEY]) {
     void syncAllFingerprintProtections().catch((error) => console.error("Site profile synchronization failed:", error));
   }
@@ -5222,6 +5242,7 @@ scheduleDeviceMemoryProtectionSync();
 scheduleWebglRendererProtectionSync();
 scheduleWebglPixelProtectionSync();
 scheduleFontProtectionSync();
+scheduleMouseMovementProtectionSync();
 loadFirewallStats();
 loadFirewallLogEntries();
 loadContentwallAlertLogEntries();

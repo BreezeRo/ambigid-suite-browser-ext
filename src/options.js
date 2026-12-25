@@ -129,6 +129,14 @@ const fingerprintProtections = [
     settingKey: "fontProtection",
     statusKey: "fontProtectionStatus",
     label: "system fonts"
+  },
+  {
+    input: document.getElementById("mouseMovementProtection"),
+    status: document.getElementById("mouseMovementProtectionStatus"),
+    settingKey: "mouseMovementProtection",
+    statusKey: "mouseMovementProtectionStatus",
+    label: "mouse movement",
+    defaultEnabled: true
   }
 ];
 const webglRendererProtectionModeEl = document.getElementById("webglRendererProtectionMode");
@@ -226,6 +234,7 @@ async function refreshDashboard() {
         webglRendererProtection: false,
         webglPixelProtection: false,
         fontProtection: false,
+        mouseMovementProtection: runtime?.getManifest?.().manifest_version === 3,
         [CRYPTO_MALICIOUS_ETH_KEY]: {}
       })
     ]);
@@ -260,7 +269,8 @@ async function refreshDashboard() {
       "deviceMemoryProtection",
       "webglRendererProtection",
       "webglPixelProtection",
-      "fontProtection"
+      "fontProtection",
+      "mouseMovementProtection"
     ];
     const activeFingerprintCount = fingerprintKeys.filter((key) => localValues[key] === true).length;
     if (dashboardFingerprintStatusEl) {
@@ -269,7 +279,7 @@ async function refreshDashboard() {
         : "Off";
     }
     if (dashboardFingerprintDetailEl) {
-      dashboardFingerprintDetailEl.textContent = `${5 - activeFingerprintCount} available controls off`;
+      dashboardFingerprintDetailEl.textContent = `${fingerprintKeys.length - activeFingerprintCount} available controls off`;
     }
     setDashboardCardState("fingerprint", activeFingerprintCount > 0, "Active", `${activeFingerprintCount} active`);
 
@@ -2170,13 +2180,13 @@ async function loadSettings() {
   document.getElementById("autoDetectFieldLengths").checked = settings.autoDetectFieldLengths;
   document.getElementById("enableCredentialStorage").checked = settings.enableCredentialStorage;
   setUserAgentControlsFromSettings(settings);
-  fingerprintProtections.forEach(({ input, status, settingKey, statusKey }) => {
+  fingerprintProtections.forEach(({ input, status, settingKey, statusKey, defaultEnabled }) => {
     if (runtime?.getManifest?.().manifest_version !== 3) {
       input.disabled = true;
       status.textContent = "Protection status: unavailable in this browser.";
       return;
     }
-    storage.local.get({ [settingKey]: false, [statusKey]: "Protection status: checking." }, (result) => {
+    storage.local.get({ [settingKey]: defaultEnabled === true, [statusKey]: "Protection status: checking." }, (result) => {
       if (runtime?.lastError) {
         status.textContent = `Protection status: ${runtime.lastError.message}`;
         return;

@@ -449,9 +449,9 @@
             <label for="fingerprintSiteProfile">Profile</label>
             <select id="fingerprintSiteProfile" disabled>
               <option value="inherit">Use global settings</option>
-              <option value="balanced">Balanced: hardware, memory, renderer</option>
-              <option value="maximum">Maximum: all five controls</option>
-              <option value="compatibility">Compatibility: all five off</option>
+              <option value="balanced">Balanced: hardware, memory, renderer, mouse movement</option>
+              <option value="maximum">Maximum: all six controls</option>
+              <option value="compatibility">Compatibility: all six off</option>
             </select>
           </div>
         </div>
@@ -464,6 +464,15 @@
         <p class="section-note">Reload affected pages after changes or expiry. Third-party frames follow their own profiles. Firewall and other controls are unchanged.</p>
         <h3>Saved site profiles</h3>
         <div id="fingerprintSiteProfileList" class="site-profile-list" aria-live="polite"></div>
+      </div>
+      <div class="settings-group">
+        <h3>Mouse movement</h3>
+        <label class="checkbox-row" for="mouseMovementProtection">
+          <input id="mouseMovementProtection" type="checkbox" disabled>
+          Block mouse movement events from websites
+        </label>
+        <p class="section-note">On by default in supported Chromium browsers, including existing Balanced and Maximum profiles. Applies to newly loaded eligible pages and frames. This can break menus, drawing, drag-and-drop, and games. Clicks and other signals can still reveal position; this does not guarantee concealment. A Compatibility site profile disables this and the other fingerprint controls for that site.</p>
+        <p id="mouseMovementProtectionStatus" class="auth-notice" aria-live="polite">Protection status: checking.</p>
       </div>
       <div class="settings-group">
         <h3>Hardware concurrency</h3>

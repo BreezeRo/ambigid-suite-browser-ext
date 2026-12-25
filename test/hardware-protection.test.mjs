@@ -145,9 +145,61 @@ function createBackground(initial = {}, manifestVersion = 3) {
       stored.fontProtection = enabled;
       onChanged({ fontProtection: { newValue: enabled } }, "local");
       await vm.runInContext("fontProtectionSync", context);
+    },
+    async setMouseEnabled(enabled) {
+      stored.mouseMovementProtection = enabled;
+      onChanged({ mouseMovementProtection: { newValue: enabled } }, "local");
+      await vm.runInContext("mouseMovementProtectionSync", context);
     }
   };
 }
+
+test("mouse movement defaults on and site compatibility and global settings control registration", async () => {
+  const background = createBackground();
+  await background.setProfile("https://example.com", "profile", "compatibility");
+  let definition = background.scripts.get("ambigid-mouse-movement");
+  assert.equal(definition.world, "MAIN");
+  assert.equal(definition.runAt, "document_start");
+  assert.equal(definition.allFrames, true);
+  assert.equal(definition.persistAcrossSessions, true);
+  assert.deepEqual(Array.from(definition.matches), ["<all_urls>"]);
+  assert.deepEqual(Array.from(definition.excludeMatches), ["https://example.com/*"]);
+  assert.match(background.stored.mouseMovementProtectionStatus, /enabled/i);
+
+  await background.setProfile("https://example.com", "profile", "balanced");
+  definition = background.scripts.get("ambigid-mouse-movement");
+  assert.deepEqual(Array.from(definition.excludeMatches), []);
+  await background.setProfile("https://example.com", "relax");
+  assert.deepEqual(Array.from(background.scripts.get("ambigid-mouse-movement").excludeMatches), ["https://example.com/*"]);
+  await background.setProfile("https://example.com", "resume");
+  assert.deepEqual(Array.from(background.scripts.get("ambigid-mouse-movement").excludeMatches), []);
+  await background.setProfile("https://example.com", "profile", "inherit");
+  await background.setMouseEnabled(false);
+  assert.equal(background.scripts.has("ambigid-mouse-movement"), false);
+  await background.setProfile("https://example.com", "profile", "maximum");
+  assert.deepEqual(Array.from(background.scripts.get("ambigid-mouse-movement").matches), ["https://example.com/*"]);
+});
+
+test("mouse movement protection stops trusted mouse movement but not other input", () => {
+  const listeners = new Map();
+  const context = vm.createContext({
+    window: { addEventListener(type, handler, capture) { assert.equal(capture, true); listeners.set(type, handler); } }
+  });
+  vm.runInContext(source("mouse-movement-protection.js"), context);
+  for (const [type, pointerType, isTrusted, expected] of [
+    ["mousemove", undefined, true, true],
+    ["pointermove", "mouse", true, true],
+    ["pointerrawupdate", "mouse", true, true],
+    ["pointermove", "touch", true, false],
+    ["pointermove", "pen", true, false],
+    ["mousemove", undefined, false, false]
+  ]) {
+    let stopped = false;
+    listeners.get(type)({ type, pointerType, isTrusted, stopImmediatePropagation() { stopped = true; } });
+    assert.equal(stopped, expected, `${type} ${pointerType} ${isTrusted}`);
+  }
+  assert.equal(listeners.has("click"), false);
+});
 
 test("site profiles scope each fingerprint protection and preserve global defaults", async () => {
   const background = createBackground({ hardwareConcurrencyProtection: true, fontProtection: true });
