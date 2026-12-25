@@ -9,7 +9,15 @@ const content = await readFileAsync(new URL("../src/content.js", import.meta.url
 const address = "0x" + "a".repeat(40);
 const warning = "Public Note: There are reports that funds were maliciously diverted to this account by the MultiSig Blackhat Exploiters.";
 
-function createPage({ hostname = "etherscan.io", pathname = `/address/${address}`, text = warning, enabled = true, responses = [{ ok: true }] } = {}) {
+function createPage({
+  hostname = "etherscan.io",
+  pathname = `/address/${address}`,
+  text = warning,
+  enabled = true,
+  contentwallEnabled = false,
+  contentwallBlockStrings = [],
+  responses = [{ ok: true }]
+} = {}) {
   const messages = [];
   const errors = [];
   const runtime = {
@@ -23,7 +31,16 @@ function createPage({ hostname = "etherscan.io", pathname = `/address/${address}
     chrome: {
       runtime,
       storage: {
-        local: { get(defaults, callback) { callback({ ...defaults, cryptoTrackMaliciousEthereumAddresses: enabled }); } },
+        local: {
+          get(defaults, callback) {
+            callback({
+              ...defaults,
+              cryptoTrackMaliciousEthereumAddresses: enabled,
+              contentwallEnabled,
+              contentwallBlockStrings
+            });
+          }
+        },
         onChanged: { addListener() {} }
       }
     },
@@ -81,6 +98,37 @@ test("retries on a later scan after the background rejects a report", async () =
   await page.scan();
   assert.equal(page.messages.length, 2);
   assert.equal(page.errors.length, 1);
+});
+
+test("excludes Etherscan hosts from Contentwall while preserving Etherscan reporting", async () => {
+  for (const hostname of ["etherscan.io", "www.etherscan.io", "subdomain.etherscan.io"]) {
+    const page = createPage({
+      hostname,
+      text: "blocked-token",
+      contentwallEnabled: true,
+      contentwallBlockStrings: ["blocked-token"]
+    });
+    await page.scan();
+    assert.equal(page.messages.some((message) => message.type === "CONTENTWALL_PAGE_MATCH"), false);
+  }
+
+  const trackedPage = createPage({
+    hostname: "etherscan.io",
+    text: `${warning} blocked-token`,
+    contentwallEnabled: true,
+    contentwallBlockStrings: ["blocked-token"]
+  });
+  await trackedPage.scan();
+  assert.deepEqual(trackedPage.messages.map((message) => message.type), ["CRYPTO_ETHERSCAN_REPORT"]);
+
+  const otherSite = createPage({
+    hostname: "example.com",
+    text: "blocked-token",
+    contentwallEnabled: true,
+    contentwallBlockStrings: ["blocked-token"]
+  });
+  await otherSite.scan();
+  assert.equal(otherSite.messages[0].type, "CONTENTWALL_PAGE_MATCH");
 });
 
 test("Chromium and Firefox background scripts accept and store an Etherscan report", async () => {

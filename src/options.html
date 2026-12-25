@@ -15,6 +15,10 @@
         <p class="brand-kicker">Privacy control center</p>
         <h1>Ambigid Suite Settings</h1>
       </div>
+      <label class="theme-toggle" for="optionsDarkMode">
+        <input id="optionsDarkMode" type="checkbox">
+        <span>Dark mode</span>
+      </label>
     </div>
     <p id="unsavedChangesNotice" class="unsaved-notice hidden" aria-live="polite">Unsaved changes.</p>
 
@@ -503,6 +507,7 @@
           <option value="conceal">Conceal debug renderer information</option>
           <option value="fixed">Report a fixed Intel ANGLE profile</option>
         </select>
+        <p class="section-note">Warning: Conceal mode may trigger tamper detection on some websites.</p>
         <p class="section-note">The fixed profile is an approximation, not a verified most-common value, and only applies where the debug extension is available. Changes affect newly loaded eligible pages. Workers, WebGPU, WebGL rendering output, and other fingerprinting methods are not covered. Some sites may be affected.</p>
         <p id="webglRendererProtectionStatus" class="auth-notice" aria-live="polite">Protection status: checking.</p>
       </div>

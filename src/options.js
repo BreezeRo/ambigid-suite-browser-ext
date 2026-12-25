@@ -12,6 +12,7 @@ const managerAuthNoticeEl = document.getElementById("managerAuthNotice");
 const managerDebugNoticeEl = document.getElementById("managerDebugNotice");
 const settingsActionNoticeEl = document.getElementById("settingsActionNotice");
 const unsavedChangesNoticeEl = document.getElementById("unsavedChangesNotice");
+const optionsDarkModeEl = document.getElementById("optionsDarkMode");
 const userAgentModeEl = document.getElementById("userAgentMode");
 const fixedUserAgentIdEl = document.getElementById("fixedUserAgentId");
 const userAgentCustomProfilesEl = document.getElementById("userAgentCustomProfiles");
@@ -893,6 +894,22 @@ function restartOptionsAutoLockTimer() {
 
 function showStatus(message) {
   statusEl.textContent = message;
+}
+
+function applyOptionsTheme(enabled) {
+  const isDark = enabled === true;
+  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  optionsDarkModeEl.checked = isDark;
+}
+
+function loadOptionsTheme() {
+  storage.local.get({ optionsDarkMode: false }, (result) => {
+    if (runtime?.lastError) {
+      showStatus(`Could not load theme preference: ${runtime.lastError.message}`);
+      return;
+    }
+    applyOptionsTheme(result.optionsDarkMode);
+  });
 }
 
 function setTransferAuthNotice(message, cssClass) {
@@ -3100,6 +3117,19 @@ document.getElementById("saveFirewallBtn")?.addEventListener("click", saveFirewa
 document.getElementById("refreshFirewallBtn")?.addEventListener("click", refreshFirewallLists);
 document.getElementById("saveContentwallBtn")?.addEventListener("click", saveContentwallSettings);
 document.getElementById("refreshContentwallBtn")?.addEventListener("click", loadFirewallSettings);
+optionsDarkModeEl?.addEventListener("change", () => {
+  const previousThemeIsDark = document.documentElement.dataset.theme === "dark";
+  const nextThemeIsDark = optionsDarkModeEl.checked;
+  applyOptionsTheme(nextThemeIsDark);
+  storage.local.set({ optionsDarkMode: nextThemeIsDark }, () => {
+    if (runtime?.lastError) {
+      applyOptionsTheme(previousThemeIsDark);
+      showStatus(`Could not save theme preference: ${runtime.lastError.message}`);
+      return;
+    }
+    showStatus(`Dark mode ${nextThemeIsDark ? "enabled" : "disabled"}.`);
+  });
+});
 clearFirewallLogBtnEl?.addEventListener("click", clearFirewallLog);
 clearContentwallAlertLogBtnEl?.addEventListener("click", clearContentwallAlertLog);
 toggleFirewallLogViewBtnEl?.addEventListener("click", () => {
@@ -3123,6 +3153,9 @@ relaxFingerprintSiteProfileBtnEl.addEventListener("click", () => void changeFing
 resumeFingerprintSiteProfileBtnEl.addEventListener("click", () => void changeFingerprintSiteProfile("resume"));
 storage.onChanged?.addListener((changes, area) => {
   if (area === "local") {
+    if (changes.optionsDarkMode) {
+      applyOptionsTheme(changes.optionsDarkMode.newValue);
+    }
     fingerprintProtections.forEach(({ status, statusKey }) => {
       if (changes[statusKey]) {
         status.textContent = changes[statusKey].newValue;
@@ -3142,6 +3175,7 @@ storage.onChanged?.addListener((changes, area) => {
 refreshDashboardBtnEl?.addEventListener("click", refreshDashboard);
 attachUnsavedChangeTracking();
 initializeSettingsTabLayout();
+loadOptionsTheme();
 globalThis.addEventListener("resize", () => {
   refreshFirewallMapLayout();
 });

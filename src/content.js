@@ -628,6 +628,11 @@ function getContentwallProtocolAllowed() {
   return /^https?:$/i.test(String(location.protocol || ""));
 }
 
+function isContentwallExcludedHost() {
+  const host = String(location.hostname || "").toLowerCase();
+  return host === "etherscan.io" || host.endsWith(".etherscan.io");
+}
+
 function parseEtherscanAddressFromPathname(pathname) {
   const match = String(pathname || "").match(/^\/address\/(0x[a-fA-F0-9]{40})(?:[/?#]|$)/);
   return match ? String(match[1]).toLowerCase() : "";
@@ -797,6 +802,10 @@ async function runContentwallScan() {
 
   await ensureContentwallSettingsLoaded();
   void maybeReportEtherscanMaliciousAddress();
+  if (isContentwallExcludedHost()) {
+    return;
+  }
+
   const blockMatch = findContentwallBlockMatch();
   if (blockMatch) {
     const key = `block|${location.href}|${blockMatch.matchType}|${blockMatch.matchedString}`;
